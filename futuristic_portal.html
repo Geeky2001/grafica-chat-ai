@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Enter the Future</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            overflow: hidden;
+            background: #0a0015;
+            font-family: 'Courier New', monospace;
+        }
+
+        canvas {
+            display: block;
+            background: radial-gradient(ellipse at center, #1a0033 0%, #0a0015 100%);
+        }
+
+        .overlay {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            text-align: center;
+            pointer-events: none;
+            z-index: 10;
+        }
+
+        .title {
+            font-size: 4rem;
+            font-weight: bold;
+            background: linear-gradient(45deg, #9d4edd, #c77dff, #e0aaff, #c77dff, #9d4edd);
+            background-size: 300% 300%;
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            animation: gradientShift 3s ease infinite, glow 2s ease-in-out infinite;
+            text-shadow: 0 0 30px rgba(157, 78, 221, 0.5);
+            letter-spacing: 0.1em;
+        }
+
+        .subtitle {
+            font-size: 1.2rem;
+            color: #c77dff;
+            margin-top: 1rem;
+            opacity: 0;
+            animation: fadeIn 2s ease 1s forwards, pulse 3s ease-in-out 3s infinite;
+        }
+
+        @keyframes gradientShift {
+            0%, 100% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+        }
+
+        @keyframes glow {
+            0%, 100% { filter: drop-shadow(0 0 20px rgba(157, 78, 221, 0.8)); }
+            50% { filter: drop-shadow(0 0 40px rgba(199, 125, 255, 1)); }
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.6; }
+        }
+
+        @media (max-width: 768px) {
+            .title { font-size: 2.5rem; }
+            .subtitle { font-size: 1rem; }
+        }
+    </style>
+</head>
+<body>
+    <canvas id="canvas"></canvas>
+    <div class="overlay">
+        <div class="title">ENTER THE FUTURE</div>
+        <div class="subtitle">▶ Initializing Portal Sequence ◀</div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('canvas');
+        const ctx = canvas.getContext('2d');
+
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+
+        window.addEventListener('resize', () => {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        });
+
+        class Particle {
+            constructor() {
+                this.reset();
+            }
+
+            reset() {
+                this.x = canvas.width / 2;
+                this.y = canvas.height / 2;
+                this.angle = Math.random() * Math.PI * 2;
+                this.speed = Math.random() * 2 + 1;
+                this.radius = Math.random() * 2 + 1;
+                this.opacity = 1;
+                this.hue = Math.random() * 60 + 250; // Purple range
+            }
+
+            update() {
+                this.x += Math.cos(this.angle) * this.speed;
+                this.y += Math.sin(this.angle) * this.speed;
+                this.speed *= 1.05;
+                this.opacity -= 0.005;
+
+                if (this.opacity <= 0 || this.x < 0 || this.x > canvas.width || this.y < 0 || this.y > canvas.height) {
+                    this.reset();
+                }
+            }
+
+            draw() {
+                ctx.save();
+                ctx.globalAlpha = this.opacity;
+                ctx.fillStyle = `hsl(${this.hue}, 100%, 70%)`;
+                ctx.shadowBlur = 15;
+                ctx.shadowColor = `hsl(${this.hue}, 100%, 70%)`;
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.radius, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
+            }
+        }
+
+        class Ring {
+            constructor(delay) {
+                this.x = canvas.width / 2;
+                this.y = canvas.height / 2;
+                this.radius = 0;
+                this.maxRadius = Math.max(canvas.width, canvas.height);
+                this.opacity = 1;
+                this.speed = 3;
+                this.delay = delay;
+                this.time = 0;
+            }
+
+            update() {
+                this.time++;
+                if (this.time < this.delay) return;
+
+                this.radius += this.speed;
+                this.opacity = 1 - (this.radius / this.maxRadius);
+
+                if (this.radius >= this.maxRadius) {
+                    this.radius = 0;
+                    this.time = 0;
+                }
+            }
+
+            draw() {
+                if (this.time < this.delay) return;
+
+                ctx.save();
+                ctx.globalAlpha = this.opacity * 0.3;
+                ctx.strokeStyle = '#9d4edd';
+                ctx.lineWidth = 2;
+                ctx.shadowBlur = 20;
+                ctx.shadowColor = '#c77dff';
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.radius, 0, Math.PI * 2);
+                ctx.stroke();
+                ctx.restore();
+            }
+        }
+
+        class GridLine {
+            constructor(isVertical, offset) {
+                this.isVertical = isVertical;
+                this.offset = offset;
+                this.speed = 0.5;
+                this.position = 0;
+            }
+
+            update() {
+                this.position += this.speed;
+                if (this.position > 100) this.position = 0;
+            }
+
+            draw() {
+                const centerX = canvas.width / 2;
+                const centerY = canvas.height / 2;
+                const perspective = 0.002;
+
+                ctx.save();
+                ctx.strokeStyle = '#5a189a';
+                ctx.lineWidth = 1;
+                ctx.globalAlpha = 0.3;
+                ctx.shadowBlur = 5;
+                ctx.shadowColor = '#9d4edd';
+
+                if (this.isVertical) {
+                    const xOffset = (this.offset - 5) * 100;
+                    const z = this.position;
+                    const scale = 1 / (1 + z * perspective);
+                    const x = centerX + xOffset * scale;
+                    const y1 = centerY - 300 * scale;
+                    const y2 = centerY + 300 * scale;
+
+                    ctx.beginPath();
+                    ctx.moveTo(x, y1);
+                    ctx.lineTo(x, y2);
+                    ctx.stroke();
+                } else {
+                    const yOffset = (this.offset - 5) * 100;
+                    const z = this.position;
+                    const scale = 1 / (1 + z * perspective);
+                    const y = centerY + yOffset * scale;
+                    const x1 = centerX - 400 * scale;
+                    const x2 = centerX + 400 * scale;
+
+                    ctx.beginPath();
+                    ctx.moveTo(x1, y);
+                    ctx.lineTo(x2, y);
+                    ctx.stroke();
+                }
+
+                ctx.restore();
+            }
+        }
+
+        // Create entities
+        const particles = Array.from({ length: 200 }, () => new Particle());
+        const rings = Array.from({ length: 5 }, (_, i) => new Ring(i * 30));
+        const gridLines = [];
+
+        for (let i = 0; i < 10; i++) {
+            gridLines.push(new GridLine(true, i));
+            gridLines.push(new GridLine(false, i));
+        }
+
+        // Animation loop
+        function animate() {
+            ctx.fillStyle = 'rgba(10, 0, 21, 0.1)';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            // Draw grid
+            gridLines.forEach(line => {
+                line.update();
+                line.draw();
+            });
+
+            // Draw rings
+            rings.forEach(ring => {
+                ring.update();
+                ring.draw();
+            });
+
+            // Draw particles
+            particles.forEach(particle => {
+                particle.update();
+                particle.draw();
+            });
+
+            // Draw center glow
+            const gradient = ctx.createRadialGradient(
+                canvas.width / 2, canvas.height / 2, 0,
+                canvas.width / 2, canvas.height / 2, 150
+            );
+            gradient.addColorStop(0, 'rgba(157, 78, 221, 0.3)');
+            gradient.addColorStop(1, 'rgba(157, 78, 221, 0)');
+            ctx.fillStyle = gradient;
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            requestAnimationFrame(animate);
+        }
+
+        animate();
+    </script>
+</body>
+</html>

@@ -1,0 +1,24 @@
+﻿@inherits LayoutComponentBase
+
+<div style="position:relative; min-height:100vh; overflow:hidden;">
+    <!-- Righe orizzontali sottili -->
+    <div style="
+        pointer-events:none; position:absolute; inset:0; opacity:.04;
+        background:linear-gradient(to bottom,transparent 95%,rgba(255,255,255,.8) 96%,transparent 97%);
+        background-size:100% 8px;"></div>
+    <!-- Righe verticali sottili -->
+    <div style="
+        pointer-events:none; position:absolute; inset:0; opacity:.04;
+        background:linear-gradient(to right,transparent 95%,rgba(255,255,255,.8) 96%,transparent 97%);
+        background-size:8px 100%;"></div>
+
+    <div style="position:relative; z-index:10;">
+        @Body
+    </div>
+</div>
+
+<div id="blazor-error-ui" data-nosnippet>
+    An unhandled error has occurred.
+    <a href="." class="reload">Reload</a>
+    <span class="dismiss">🗙</span>
+</div>

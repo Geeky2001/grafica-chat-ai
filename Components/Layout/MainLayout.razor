@@ -1,0 +1,62 @@
+﻿@inherits LayoutComponentBase
+@using GraficaChat.Components.Shared
+
+<div class="app-shell" style="display:flex; min-height:100vh; overflow:hidden;">
+  <!-- Sidebar sinistra futuristica con struttura fissa -->
+  <aside class="sidebar-container" style="
+      width:var(--sidebar-w);
+      flex:0 0 var(--sidebar-w);
+      background: linear-gradient(180deg, rgba(10,0,21,0.95) 0%, rgba(15,5,25,0.98) 100%);
+      color:#e8e3ff;
+      border-right:1px solid rgba(157,78,221,0.3);
+      box-shadow: 4px 0 30px rgba(157,78,221,0.15), inset -1px 0 20px rgba(157,78,221,0.05);
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;">
+    <!-- Effetto glow sulla sidebar -->
+    <div style="
+        position: absolute;
+        top: 0;
+        right: 0;
+        width: 2px;
+        height: 100%;
+        background: linear-gradient(180deg,
+            transparent 0%,
+            rgba(157,78,221,0.6) 20%,
+            rgba(0,240,255,0.4) 50%,
+            rgba(157,78,221,0.6) 80%,
+            transparent 100%);
+        box-shadow: 0 0 20px rgba(157,78,221,0.5);
+        pointer-events: none;
+        z-index: 1;"></div>
+    <div style="padding:12px; flex: 1; min-height: 0; display: flex; flex-direction: column; position: relative; z-index: 2;">
+      <ChatSidebar />
+    </div>
+  </aside>
+
+  <!-- Colonna destra con effetti futuristici ottimizzati -->
+  <div style="position:relative; flex:1 1 auto; min-width:0; background: radial-gradient(ellipse at center, rgba(157,78,221,0.03) 0%, transparent 70%);">
+
+    <!-- Griglie futuristiche statiche (no animation per performance) -->
+    <div style="
+        pointer-events:none; position:absolute; inset:0; opacity:.06;
+        background:linear-gradient(to bottom,transparent 95%,rgba(157,78,221,.7) 96%,transparent 97%);
+        background-size:100% 16px;"></div>
+
+    <div style="
+        pointer-events:none; position:absolute; inset:0; opacity:.04;
+        background:linear-gradient(to right,transparent 95%,rgba(199,125,255,.6) 96%,transparent 97%);
+        background-size:16px 100%;"></div>
+
+    <main style="position:relative; z-index:10;">
+      @Body
+    </main>
+  </div>
+</div>
+
+<div id="blazor-error-ui" data-nosnippet>
+  An unhandled error has occurred.
+  <a href="." class="reload">Reload</a>
+  <span class="dismiss">🗙</span>
+</div>

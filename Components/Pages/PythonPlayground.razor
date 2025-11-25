@@ -1,0 +1,63 @@
+@page "/python"
+@inject HttpClient Http
+@inject NavigationManager Nav
+
+<h3>Esegui Python</h3>
+
+<textarea @bind="code" style="width:100%;height:180px;border-radius:8px;padding:10px;background:#111;color:#fff"></textarea>
+<br/>
+<button class="btn btn-ghost" @onclick="Run">Esegui</button>
+
+@if (res is not null)
+{
+  <h4>Stdout</h4>
+  <pre style="white-space:pre-wrap">@res.Stdout</pre>
+
+  @if (!string.IsNullOrWhiteSpace(res.Stderr))
+  {
+    <h4 style="color:#f87171">Stderr</h4>
+    <pre style="white-space:pre-wrap;color:#f87171">@res.Stderr</pre>
+  }
+
+  @if (res.ImagesBase64?.Count > 0)
+  {
+    <h4>Grafici</h4>
+    @foreach (var img in res.ImagesBase64)
+    {
+      <img src="data:image/png;base64,@img" style="max-width:100%;display:block;margin:6px 0;border:1px solid rgba(255,255,255,.1);border-radius:8px"/>
+    }
+  }
+}
+
+@code {
+  private string code = @"
+import pandas as pd
+import matplotlib.pyplot as plt
+
+s = pd.Series([9,7,5,6,8], index=['Gen','Feb','Mar','Apr','Mag'])
+ax = s.plot(kind='bar')
+ax.set_title('CTR per mese')
+ax.set_ylabel('%')
+plt.tight_layout()
+print('OK: grafico creato')
+";
+
+  private PyRunResult? res;
+
+  public sealed class PyRunResult
+  {
+    public string Stdout { get; set; } = "";
+    public string Stderr { get; set; } = "";
+    public List<string> ImagesBase64 { get; set; } = new();
+  }
+
+private async Task Run()
+{
+    var payload = new { code };
+    var baseUri = new Uri(Nav.BaseUri);                 // es. http://localhost:5090/
+    var url = new Uri(baseUri, "api/python/run");       // => http://localhost:5090/api/python/run
+    var httpRes = await Http.PostAsJsonAsync(url, payload);
+    res = await httpRes.Content.ReadFromJsonAsync<PyRunResult>();
+}
+
+}

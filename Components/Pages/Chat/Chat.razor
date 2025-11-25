@@ -1,0 +1,200 @@
+﻿@page "/"
+@using System.ComponentModel
+@using System.Linq
+@using Microsoft.Extensions.AI
+@using GraficaChat.Services
+@inject IChatClient ChatClient
+@inject NavigationManager Nav
+@inject SemanticSearch Search
+@inject PythonRunner Runner
+@implements IDisposable
+
+<PageTitle>AurumAI</PageTitle>
+
+<div class="chat-page-fixed">
+  <div class="chat-container-box">
+    <div class="chat-scroll has-fixed-input">
+
+      @if (ShowHeroSuggestions)
+      {
+        <div class="suggestions-hero">
+          @foreach (var s in HeroPrompts)
+          {
+            <button type="button" @onclick="() => AddUserMessageAsync(new ChatMessage(ChatRole.User, s))">
+              @s
+            </button>
+          }
+        </div>
+      }
+
+      <ChatMessageList Messages="@messages" InProgressMessage="@currentResponseMessage" />
+    </div>
+  </div>
+
+  <div class="chat-input-fixed">
+    <div class="chat-input-rail">
+      <div class="input-surface">
+        <ChatInput OnSend="@AddUserMessageAsync" @ref="@chatInput" IsBusy="@isStreaming" />
+      </div>
+    </div>
+  </div>
+</div>
+
+@code {
+    private static readonly string[] HeroPrompts = new[]
+    {
+        "Ciao chat, mi fai un grafico del CPA con questi valori: 1,2,3,4,5",
+        "Riassumi i punti chiave",
+        "Che attendibilità hanno le fonti?"
+    };
+
+    private bool ShowHeroSuggestions =>
+        !messages.Any(m => m.Role == ChatRole.User)
+        && currentResponseMessage is null
+        && !isStreaming;
+
+    // >>>>>>>  System Prompt (verbatim string: raddoppia le virgolette)  <<<<<<<
+   private const string SystemPrompt = @"
+Rispondi sempre in **italiano**.
+
+Grafici/calcoli in Python:
+- Genera **solo** il codice necessario (matplotlib/pandas).
+- **Non** usare plt.savefig e **non** usare plt.show (il runtime salva le figure).
+- Il tema Aurum (dark+purple) è **già attivo via rcParams**: non cambiare stile globale.
+- Chiama il tool ""python_run"" passandogli il codice.
+- Alla risposta del tool:
+  - Se imageUrls contiene almeno un URL, inizia con una frase calda e breve, es: 
+    ""Ecco a te il grafico del {nome_metrica}."".
+  - Incorpora **solo** la prima immagine:
+    <img src=""URL"" alt=""grafico"" />
+  - Aggiungi un **mini-riassunto** (una breve frase + max 3 bullet) con:
+    • trend (crescente/decrescente/stabile)  
+    • minimo, massimo e media  
+    • variazione dal primo all’ultimo valore (assoluta e %)  
+  - **Non** descrivere tentativi o log tecnici.
+  - Se stderr non è vuoto: spiega brevemente l'errore, proponi codice corretto e richiama il tool.
+
+Domande di ricerca:
+- Usa lo strumento di ricerca e chiudi con citazioni nel formato:
+  <citation filename='string' page_number='number'>quote</citation> (max 5 parole, testuali).
+
+Se non è grafico né ricerca, rispondi in modo utile e conciso.
+- Formattta i contenuti testuali in **Markdown** (titoli, paragrafi, elenchi puntati o numerati).
+
+";
+
+
+    private int statefulMessageCount;
+    private readonly ChatOptions chatOptions = new();
+    private readonly List<ChatMessage> messages = new();
+    private CancellationTokenSource? currentResponseCancellation;
+    private ChatMessage? currentResponseMessage;
+    private ChatInput? chatInput;
+    private bool isStreaming;
+
+    protected override void OnInitialized()
+    {
+        statefulMessageCount = 0;
+        messages.Add(new(ChatRole.System, SystemPrompt));
+
+        // TOOL: search
+        var searchTool = AIFunctionFactory.Create(
+            (Func<string, string?, Task<IEnumerable<string>>>)SearchAsync,
+            name: "search",
+            description: "Cerca informazioni e restituisce <result filename='' page_number=''>…</result> con quote corta."
+        );
+
+        // TOOL: python_run
+        var pythonTool = AIFunctionFactory.Create(
+            async (string code) => await Runner.RunAsync(code),
+            name: "python_run",
+            description: "Esegue codice Python (matplotlib/pandas). Ritorna { stdout, stderr, imageUrls }."
+        );
+
+        chatOptions.Tools = [ searchTool, pythonTool ];
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            await chatInput!.FocusAsync();
+            await InvokeAsync(StateHasChanged);
+        }
+    }
+
+    private async Task AddUserMessageAsync(ChatMessage userMessage)
+    {
+        CancelAnyCurrentResponse();
+
+        messages.Add(userMessage);
+
+        await chatInput!.FocusAsync();
+
+        isStreaming = true;
+        await InvokeAsync(StateHasChanged);
+
+        var responseText = new TextContent("");
+        currentResponseMessage = new ChatMessage(ChatRole.Assistant, [responseText]);
+        currentResponseCancellation = new();
+
+        await foreach (var update in ChatClient.GetStreamingResponseAsync(
+            messages.Skip(statefulMessageCount), chatOptions, currentResponseCancellation.Token))
+        {
+            messages.AddMessages(update, filter: c => c is not TextContent);
+            responseText.Text += update.Text;
+            chatOptions.ConversationId = update.ConversationId;
+            ChatMessageItem.NotifyChanged(currentResponseMessage);
+        }
+
+        messages.Add(currentResponseMessage!);
+        statefulMessageCount = chatOptions.ConversationId is not null ? messages.Count : 0;
+        currentResponseMessage = null;
+
+        isStreaming = false;
+        await InvokeAsync(StateHasChanged);
+    }
+
+    private void CancelAnyCurrentResponse()
+    {
+        if (currentResponseMessage is not null)
+        {
+            messages.Add(currentResponseMessage);
+        }
+
+        currentResponseCancellation?.Cancel();
+        currentResponseMessage = null;
+        isStreaming = false;
+    }
+
+    private async Task ResetConversationAsync()
+    {
+        CancelAnyCurrentResponse();
+        messages.Clear();
+        messages.Add(new(ChatRole.System, SystemPrompt));
+        chatOptions.ConversationId = null;
+        statefulMessageCount = 0;
+        await chatInput!.FocusAsync();
+        isStreaming = false;
+    }
+
+    // ======= TOOL: Ricerca (quote compatta: max 5 parole) =======
+    [Description("Searches for information using a phrase or keyword")]
+    private async Task<IEnumerable<string>> SearchAsync(
+        [Description("The phrase to search for.")] string searchPhrase,
+        [Description("If possible, specify the filename to search that file only. If not provided or empty, the search includes all files.")] string? filenameFilter = null)
+    {
+        await InvokeAsync(StateHasChanged);
+        var results = await Search.SearchAsync(searchPhrase, filenameFilter, maxResults: 5);
+
+        static string Quote5(string s) =>
+            string.Join(' ',
+                (s ?? string.Empty).Replace("\r", " ").Replace("\n", " ")
+                .Split(' ', StringSplitOptions.RemoveEmptyEntries).Take(5));
+
+        return results.Select(r =>
+            $"<result filename=\"{r.DocumentId}\" page_number=\"{r.PageNumber}\">{Quote5(r.Text)}</result>");
+    }
+
+    public void Dispose() => currentResponseCancellation?.Cancel();
+}

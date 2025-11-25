@@ -1,0 +1,56 @@
+@inherits ComponentBase
+@using Microsoft.AspNetCore.Components
+@using Microsoft.Extensions.AI
+
+<div class="input-wrap">
+  <form @onsubmit="HandleSubmit" @onsubmit:preventDefault="true">
+    <!-- aggiorna il binding ad ogni battuta -->
+    <textarea
+        class="chat-textarea"
+        placeholder="Fai una domanda..."
+        @bind="Message"
+        @bind:event="oninput"
+        @ref="textareaRef">
+    </textarea>
+
+    <!-- Freccia: sempre accesa, si spegne se busy o input vuoto -->
+    <button type="submit"
+            class="send-btn @(IsBusy ? "busy" : null)"
+            aria-label="Invia"
+            disabled="@(!CanSend)">
+      <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+        <path d="M5 12h11.5m0 0L13 8.5m3.5 3.5L13 15.5"
+              fill="none" stroke="currentColor" stroke-width="1.8"
+              stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+    </button>
+  </form>
+</div>
+
+@code {
+  [Parameter] public EventCallback<ChatMessage> OnSend { get; set; }
+  [Parameter] public bool IsBusy { get; set; }
+
+  private string? Message;
+  private ElementReference textareaRef;
+
+  private bool CanSend => !IsBusy && !string.IsNullOrWhiteSpace(Message);
+
+  private async Task HandleSubmit()
+  {
+      if (!CanSend) return;
+
+      // Svuota SUBITO l'input (comportamento tipo ChatGPT)
+      var toSend = Message!.Trim();
+      Message = string.Empty;
+      await InvokeAsync(StateHasChanged);
+
+      // Invio al parent (avvierà lo streaming)
+      await OnSend.InvokeAsync(new ChatMessage(ChatRole.User, toSend));
+
+      // Riporta il focus sull'input
+      await FocusAsync();
+  }
+
+  public async Task FocusAsync() => await textareaRef.FocusAsync();
+}

@@ -1,0 +1,58 @@
+{
+  "version": 2,
+  "dgSpecHash": "jsqVQDtnOPM=",
+  "success": true,
+  "projectFilePath": "/Users/paolomac/Desktop/grafica_chat_mod/GraficaChat.csproj",
+  "expectedPackageFiles": [
+    "/Users/paolomac/.nuget/packages/anglesharp/0.17.1/anglesharp.0.17.1.nupkg.sha512",
+    "/Users/paolomac/.nuget/packages/anglesharp.css/0.17.0/anglesharp.css.0.17.0.nupkg.sha512",
+    "/Users/paolomac/.nuget/packages/htmlsanitizer/8.1.870/htmlsanitizer.8.1.870.nupkg.sha512",
+    "/Users/paolomac/.nuget/packages/markdig/0.37.0/markdig.0.37.0.nupkg.sha512",
+    "/Users/paolomac/.nuget/packages/microsoft.bcl.asyncinterfaces/6.0.0/microsoft.bcl.asyncinterfaces.6.0.0.nupkg.sha512",
+    "/Users/paolomac/.nuget/packages/microsoft.bcl.hashcode/1.1.1/microsoft.bcl.hashcode.1.1.1.nupkg.sha512",
+    "/Users/paolomac/.nuget/packages/microsoft.data.sqlite/9.0.6/microsoft.data.sqlite.9.0.6.nupkg.sha512",
+    "/Users/paolomac/.nuget/packages/microsoft.data.sqlite.core/9.0.6/microsoft.data.sqlite.core.9.0.6.nupkg.sha512",
+    "/Users/paolomac/.nuget/packages/microsoft.extensions.ai/9.9.1/microsoft.extensions.ai.9.9.1.nupkg.sha512",
+    "/Users/paolomac/.nuget/packages/microsoft.extensions.ai.abstractions/9.9.1/microsoft.extensions.ai.abstractions.9.9.1.nupkg.sha512",
+    "/Users/paolomac/.nuget/packages/microsoft.extensions.ai.openai/9.9.1-preview.1.25474.6/microsoft.extensions.ai.openai.9.9.1-preview.1.25474.6.nupkg.sha512",
+    "/Users/paolomac/.nuget/packages/microsoft.extensions.caching.abstractions/9.0.9/microsoft.extensions.caching.abstractions.9.0.9.nupkg.sha512",
+    "/Users/paolomac/.nuget/packages/microsoft.extensions.dependencyinjection/8.0.1/microsoft.extensions.dependencyinjection.8.0.1.nupkg.sha512",
+    "/Users/paolomac/.nuget/packages/microsoft.extensions.dependencyinjection.abstractions/9.0.9/microsoft.extensions.dependencyinjection.abstractions.9.0.9.nupkg.sha512",
+    "/Users/paolomac/.nuget/packages/microsoft.extensions.logging.abstractions/9.0.9/microsoft.extensions.logging.abstractions.9.0.9.nupkg.sha512",
+    "/Users/paolomac/.nuget/packages/microsoft.extensions.primitives/9.0.9/microsoft.extensions.primitives.9.0.9.nupkg.sha512",
+    "/Users/paolomac/.nuget/packages/microsoft.extensions.vectordata.abstractions/9.7.0/microsoft.extensions.vectordata.abstractions.9.7.0.nupkg.sha512",
+    "/Users/paolomac/.nuget/packages/microsoft.semantickernel.abstractions/1.61.0/microsoft.semantickernel.abstractions.1.61.0.nupkg.sha512",
+    "/Users/paolomac/.nuget/packages/microsoft.semantickernel.connectors.sqlitevec/1.61.0-preview/microsoft.semantickernel.connectors.sqlitevec.1.61.0-preview.nupkg.sha512",
+    "/Users/paolomac/.nuget/packages/microsoft.semantickernel.core/1.61.0/microsoft.semantickernel.core.1.61.0.nupkg.sha512",
+    "/Users/paolomac/.nuget/packages/openai/2.5.0/openai.2.5.0.nupkg.sha512",
+    "/Users/paolomac/.nuget/packages/pdfpig/0.1.10/pdfpig.0.1.10.nupkg.sha512",
+    "/Users/paolomac/.nuget/packages/sqlite-vec/0.1.7-alpha.2.1/sqlite-vec.0.1.7-alpha.2.1.nupkg.sha512",
+    "/Users/paolomac/.nuget/packages/sqlitepclraw.bundle_e_sqlite3/2.1.10/sqlitepclraw.bundle_e_sqlite3.2.1.10.nupkg.sha512",
+    "/Users/paolomac/.nuget/packages/sqlitepclraw.core/2.1.10/sqlitepclraw.core.2.1.10.nupkg.sha512",
+    "/Users/paolomac/.nuget/packages/sqlitepclraw.lib.e_sqlite3/2.1.10/sqlitepclraw.lib.e_sqlite3.2.1.10.nupkg.sha512",
+    "/Users/paolomac/.nuget/packages/sqlitepclraw.provider.e_sqlite3/2.1.10/sqlitepclraw.provider.e_sqlite3.2.1.10.nupkg.sha512",
+    "/Users/paolomac/.nuget/packages/system.buffers/4.5.1/system.buffers.4.5.1.nupkg.sha512",
+    "/Users/paolomac/.nuget/packages/system.clientmodel/1.6.1/system.clientmodel.1.6.1.nupkg.sha512",
+    "/Users/paolomac/.nuget/packages/system.collections.immutable/8.0.0/system.collections.immutable.8.0.0.nupkg.sha512",
+    "/Users/paolomac/.nuget/packages/system.linq.async/6.0.1/system.linq.async.6.0.1.nupkg.sha512",
+    "/Users/paolomac/.nuget/packages/system.memory/4.5.3/system.memory.4.5.3.nupkg.sha512",
+    "/Users/paolomac/.nuget/packages/system.memory.data/8.0.1/system.memory.data.8.0.1.nupkg.sha512",
+    "/Users/paolomac/.nuget/packages/system.numerics.tensors/9.0.7/system.numerics.tensors.9.0.7.nupkg.sha512",
+    "/Users/paolomac/.nuget/packages/system.runtime.compilerservices.unsafe/6.0.0/system.runtime.compilerservices.unsafe.6.0.0.nupkg.sha512",
+    "/Users/paolomac/.nuget/packages/system.text.encoding.codepages/6.0.0/system.text.encoding.codepages.6.0.0.nupkg.sha512"
+  ],
+  "logs": [
+    {
+      "code": "NU1603",
+      "level": "Warning",
+      "message": "GraficaChat dipende da HtmlSanitizer (>= 8.0.872), ma HtmlSanitizer 8.0.872 non è stato trovato. HtmlSanitizer 8.1.870 è stato risolto.",
+      "projectPath": "/Users/paolomac/Desktop/grafica_chat_mod/GraficaChat.csproj",
+      "warningLevel": 1,
+      "filePath": "/Users/paolomac/Desktop/grafica_chat_mod/GraficaChat.csproj",
+      "libraryId": "HtmlSanitizer",
+      "targetGraphs": [
+        "net9.0"
+      ]
+    }
+  ]
+}

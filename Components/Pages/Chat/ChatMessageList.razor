@@ -1,0 +1,96 @@
+@using Microsoft.Extensions.AI
+@using Markdig
+@using Ganss.Xss
+@inject IJSRuntime JS
+
+<div class="message-list-container">
+    <chat-messages class="page-width message-list" in-progress="@(InProgressMessage is not null)">
+
+        @* Messaggi già conclusi *@
+        @foreach (var message in Messages)
+        {
+            if (message.Role == ChatRole.Assistant)
+            {
+                if (!string.IsNullOrWhiteSpace(message.Text))
+                {
+                    <div class="assistant-message">
+                        @RenderAsHtml(message.Text!)
+                    </div>
+                }
+            }
+            else if (message.Role == ChatRole.User)
+            {
+                <ChatMessageItem @key="@message" Message="@message" />
+            }
+        }
+
+        @* Messaggio in streaming (in corso) *@
+        @if (InProgressMessage is not null)
+        {
+            if (InProgressMessage.Role == ChatRole.Assistant && !string.IsNullOrWhiteSpace(InProgressMessage.Text))
+            {
+                <div class="assistant-message">
+                    @RenderAsHtml(InProgressMessage.Text!)
+                </div>
+            }
+            else if (InProgressMessage.Role == ChatRole.User)
+            {
+                <ChatMessageItem Message="@InProgressMessage" InProgress="true" />
+            }
+
+            <LoadingSpinner />
+        }
+        else if (IsEmpty)
+        {
+            <div class="no-messages">@NoMessagesContent</div>
+        }
+
+    </chat-messages>
+</div>
+
+@code {
+    [Parameter] public required IEnumerable<ChatMessage> Messages { get; set; }
+    [Parameter] public ChatMessage? InProgressMessage { get; set; }
+    [Parameter] public RenderFragment? NoMessagesContent { get; set; }
+
+    private bool IsEmpty =>
+        !Messages.Any(m =>
+            (m.Role == ChatRole.User || m.Role == ChatRole.Assistant) &&
+            !string.IsNullOrWhiteSpace(m.Text))
+        && (InProgressMessage is null || string.IsNullOrWhiteSpace(InProgressMessage.Text));
+
+    // Markdown pipeline (titoli, liste, tabelle…)
+    private static readonly MarkdownPipeline _md = new MarkdownPipelineBuilder()
+        .UseAdvancedExtensions()
+        .Build();
+
+    // Sanitizer: consenti immagini locali/data e attributi utili
+    private static readonly HtmlSanitizer _san = CreateSanitizer();
+    private static HtmlSanitizer CreateSanitizer()
+    {
+        var s = new HtmlSanitizer();
+        s.AllowedSchemes.Add("data");
+        s.AllowedAttributes.Add("src");
+        s.AllowedAttributes.Add("alt");
+        s.AllowedAttributes.Add("title");
+        s.AllowedAttributes.Add("class");
+        s.AllowedAttributes.Add("width");
+        s.AllowedAttributes.Add("height");
+        return s;
+    }
+
+    private static MarkupString RenderAsHtml(string text)
+    {
+        var rawHtml = Markdown.ToHtml(text ?? string.Empty, _md); // supporta anche HTML inline (es. <img>)
+        var safeHtml = _san.Sanitize(rawHtml);
+        return (MarkupString)safeHtml;
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            await JS.InvokeVoidAsync("import", "./Components/Pages/Chat/ChatMessageList.razor.js");
+        }
+    }
+}

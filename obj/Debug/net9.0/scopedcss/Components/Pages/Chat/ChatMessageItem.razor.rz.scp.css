@@ -1,0 +1,126 @@
+/* === Nuovo stile messaggi === */
+.user-message[b-6iffxl0hh0] {
+    background: linear-gradient(135deg, #7c3aed 0%, #8b5cf6 60%, #4b2fff 100%);
+    color: #ffffff;
+    align-self: flex-end;
+    min-width: 25%;
+    max-width: calc(100% - 5rem);
+    padding: 0.75rem 1rem;
+    border-radius: 0.75rem;
+    border: 1px solid rgba(255,255,255,0.15);
+    white-space: pre-wrap;
+    box-shadow: 0 0 12px rgba(139,92,246,.25);
+}
+
+.assistant-message[b-6iffxl0hh0] {
+    background: linear-gradient(135deg, rgba(124,58,237,.20), rgba(0,231,255,.20));
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 0.75rem;
+    padding: 0.75rem 1rem;
+    color: #e6e6e6;
+    backdrop-filter: blur(4px);
+}
+
+
+.assistant-message-header[b-6iffxl0hh0] {
+    font-weight: 600;
+}
+
+.assistant-message-text[b-6iffxl0hh0] {
+    grid-column-start: 2;
+}
+
+.assistant-message-icon[b-6iffxl0hh0] {
+    display: flex; 
+    justify-content: center; 
+    align-items: center; 
+    border-radius: 9999px; 
+    width: 1.5rem; 
+    height: 1.5rem; 
+    color: #ffffff; 
+    background: #9b72ce;
+}
+
+    .assistant-message-icon svg[b-6iffxl0hh0] {
+        width: 1rem; 
+        height: 1rem; 
+    }
+
+.assistant-search[b-6iffxl0hh0] {
+    font-size: 0.875rem;
+    line-height: 1.25rem; 
+}
+
+.assistant-search-icon[b-6iffxl0hh0] {
+    display: flex; 
+    justify-content: center; 
+    align-items: center; 
+    width: 1.5rem; 
+    height: 1.5rem; 
+}
+
+    .assistant-search-icon svg[b-6iffxl0hh0] {
+        width: 1rem; 
+        height: 1rem; 
+    }
+
+.assistant-search-content[b-6iffxl0hh0] {
+    align-content: center;
+}
+
+.assistant-search-phrase[b-6iffxl0hh0] {
+    font-weight: 600;
+}
+
+/* Default styling for markdown-formatted assistant messages */
+[b-6iffxl0hh0] ul {
+    list-style-type: disc;
+    margin-left: 1.5rem;
+}
+
+[b-6iffxl0hh0] ol {
+    list-style-type: decimal;
+    margin-left: 1.5rem;
+}
+
+[b-6iffxl0hh0] li {
+    margin: 0.5rem 0;
+}
+
+[b-6iffxl0hh0] strong {
+    font-weight: 600;
+}
+
+[b-6iffxl0hh0] h3 {
+    margin: 1rem 0;
+    font-weight: 600;
+}
+
+[b-6iffxl0hh0] p + p {
+    margin-top: 1rem;
+}
+
+[b-6iffxl0hh0] table {
+    margin: 1rem 0;
+}
+
+[b-6iffxl0hh0] th {
+    text-align: left;
+    border-bottom: 1px solid silver;
+}
+
+[b-6iffxl0hh0] th, [b-6iffxl0hh0] td {
+    padding: 0.1rem 0.5rem;
+}
+
+[b-6iffxl0hh0] th, [b-6iffxl0hh0] tr:nth-child(even) {
+    background-color: rgba(0, 0, 0, 0.05);
+}
+
+[b-6iffxl0hh0] pre > code {
+    background-color: white;
+    display: block;
+    padding: 0.5rem 1rem;
+    margin: 1rem 0;
+    overflow-x: auto;
+}

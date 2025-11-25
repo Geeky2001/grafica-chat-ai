@@ -1,0 +1,31 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <base href="/" />
+    <link rel="stylesheet" href="@Assets["app.css"]" />
+    <link rel="stylesheet" href="@Assets["GraficaChat.styles.css"]" />
+
+    <!-- Favicon -->
+    <link rel="icon" href="/icons/hypercube.svg" type="image/svg+xml" />
+    <!-- <link rel="alternate icon" href="/icons/aurum-hypercube-192.png" type="image/png" sizes="192x192" /> -->
+    <!-- <link rel="apple-touch-icon" href="/icons/apple-touch-icon-180.png" sizes="180x180" /> -->
+    <meta name="theme-color" content="#0b0b0b" />
+
+    <ImportMap />
+    <HeadOutlet @rendermode="@renderMode" />
+</head>
+
+<body>
+    <Routes @rendermode="@renderMode" />
+    <script src="@Assets["app.js"]" type="module"></script>
+    <script src="@Assets["_framework/blazor.web.js"]"></script>
+</body>
+
+</html>
+
+@code {
+    private readonly IComponentRenderMode renderMode = new InteractiveServerRenderMode(prerender: false);
+}

@@ -1,0 +1,13 @@
+.chat-container[b-u8rl0vvji8] {
+    position: sticky;
+    bottom: 0;
+    padding-left: 1.5rem;
+    padding-right: 1.5rem;
+    padding-top: 0.75rem;
+    padding-bottom: 1.5rem;
+
+    /* DARK THEME */
+    background: rgba(0,0,0,0.60);
+    border-top: 1px solid rgba(255,255,255,0.10);
+    backdrop-filter: blur(6px);
+}

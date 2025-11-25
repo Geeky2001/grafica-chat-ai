@@ -1,0 +1,58 @@
+/* === INPUT BOX SCURO === */
+.input-box[b-neglha5rmg] {
+    display: flex;
+    flex-direction: column;
+    background: rgba(255,255,255,0.05);
+    border: 1px solid rgba(255,255,255,0.15);
+    border-radius: 12px;
+    padding: 0.5rem 0.75rem;
+    margin-top: 0.75rem;
+    color: #e6e6e6;
+}
+.input-box:focus-within[b-neglha5rmg] {
+    outline: 2px solid rgba(139,92,246,0.35);
+}
+
+/* Textarea trasparente scura */
+textarea[b-neglha5rmg] {
+    background: transparent;
+    color: #e6e6e6;
+    border: none;
+    outline: none;
+    resize: none;
+    min-height: 2.5rem;
+    font-size: 1rem;
+}
+
+/* Riga strumenti / invio */
+.tools[b-neglha5rmg] {
+    display: flex;
+    margin-top: 0.75rem;
+    justify-content: flex-end;
+}
+
+/* Bottone invio in gradiente violetto */
+.send-button[b-neglha5rmg] {
+    background: linear-gradient(90deg, #7c3aed, #8b5cf6, #4b2fff);
+    color: #000;
+    border: none;
+    border-radius: 999px;
+    padding: .6rem 1.2rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: opacity .2s ease;
+}
+.send-button:hover[b-neglha5rmg] { opacity: .85; }
+
+/* (se esiste) chip allegati → dark */
+.attach[b-neglha5rmg] {
+    background-color: rgba(255,255,255,0.06);
+    border-style: dashed;
+    color: #bbb;
+    border-color: #888;
+    padding: 3px 8px;
+}
+.attach:hover[b-neglha5rmg] {
+    background-color: rgba(255,255,255,0.10);
+    color: #fff;
+}

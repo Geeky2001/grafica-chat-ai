@@ -1,0 +1,305 @@
+﻿@* Components/Shared/ChatSidebar.razor *@
+@using System.Globalization
+
+<div class="sidebar-head">
+  <div class="brand">GraficaChat</div>
+
+  <button type="button" class="sidebar-action" @onclick="ToggleCompare">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <circle cx="11" cy="11" r="7" stroke="white" stroke-width="2" />
+      <path d="M20 20L16.65 16.65" stroke="white" stroke-width="2" stroke-linecap="round" />
+    </svg>
+    @((compareMode ? "Chiudi confronto" : "Confronta"))
+  </button>
+</div>
+
+@if (!compareMode)
+{
+  @* =================== VISTA LISTA: pulsante selezione + card =================== *@
+  <div class="card sidebar-content-card" style="margin-top:10px; flex: 1; min-height: 0; display: flex; flex-direction: column;">
+    <div class="card-body" style="flex: 1; min-height: 0; display: flex; flex-direction: column;">
+      <div class="campaigns-list-title" style="margin-bottom:10px">Tutte le campagne</div>
+
+      <!-- Solo il pulsante: la ricerca è dentro al pannello -->
+      <div class="campaign-controls">
+        <button type="button" class="btn btn-ghost" @onclick="OpenPicker"
+                title="Seleziona quali campagne vedere">
+          Seleziona campagne… (@SelectedIds.Count)
+        </button>
+      </div>
+
+      <!-- Card campagne selezionate con scroll -->
+      <div class="campaigns campaigns-scroll" style="flex: 1; min-height: 0;">
+        @if (!VisibleCampaigns.Any())
+        {
+          <div class="campaign-card">
+            <div class="row">
+              <div class="title">Nessuna campagna selezionata</div>
+              <div class="badge badge-muted">seleziona dal pulsante sopra</div>
+            </div>
+          </div>
+        }
+        else
+        {
+          @foreach (var c in VisibleCampaigns)
+          {
+            <div class="campaign-card">
+              <div class="row">
+                <div class="title">@c.Name</div>
+                <div class="badge @(c.Status == "in setup" ? "badge-muted" : null)">@c.Status</div>
+              </div>
+              <div class="kpi-grid">
+                <div class="kpi"><div class="v">@Format(c.Cpa, "%")</div><div class="l">CPA</div></div>
+                <div class="kpi"><div class="v">@Format(c.Ctr, "%")</div><div class="l">CTR</div></div>
+                <div class="kpi"><div class="v">@Format(c.Purchases, "%")</div><div class="l">Acquisti</div></div>
+                <div class="kpi"><div class="v">@Format(c.Roas, "x")</div><div class="l">ROAS</div></div>
+              </div>
+            </div>
+          }
+        }
+      </div>
+    </div>
+  </div>
+
+  @* ====== PANNELLO DI SELEZIONE (overlay) ====== *@
+  @if (showPicker)
+  {
+    <div class="picker-backdrop" @onclick="ClosePicker"></div>
+
+    <div class="picker-panel card" role="dialog" aria-label="Seleziona campagne">
+      <div class="card-body">
+        <div class="picker-head">
+          <div class="compare-title">Seleziona campagne…</div>
+          <button class="btn btn-ghost" type="button" @onclick="ClosePicker">Chiudi</button>
+        </div>
+
+        <!-- Ricerca interna al pannello -->
+        <div class="picker-search">
+          <input class="input-text" type="text" placeholder="Cerca per nome…"
+                 @bind="PickerSearchText" />
+          <div class="picker-actions">
+            <button class="btn btn-ghost" type="button" @onclick="SelectAllIds">Seleziona tutto</button>
+            <button class="btn btn-ghost" type="button" @onclick="ClearAllIds">Deseleziona tutto</button>
+          </div>
+        </div>
+
+        <ul class="picker-list">
+          @foreach (var c in AllCampaigns
+                            .Where(x => string.IsNullOrWhiteSpace(PickerSearchText)
+                                     || x.Name.Contains(PickerSearchText, StringComparison.OrdinalIgnoreCase))
+                            .OrderBy(x => x.MonthIndex))
+          {
+            <li class="picker-row">
+              <label class="picker-entry">
+                <input type="checkbox"
+                       checked="@IsSelected(c.Id)"
+                       @onchange="(ChangeEventArgs e) => ToggleSelection(c.Id, (bool?)e.Value == true)" />
+                <span class="picker-name">@c.Name</span>
+                <span class="month-tag">@MonthName(c.MonthIndex)</span>
+                <span class="badge @(c.Status == "in setup" ? "badge-muted" : null)" style="margin-left:auto">@c.Status</span>
+              </label>
+            </li>
+          }
+        </ul>
+
+        <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:8px;">
+          <button class="btn btn-ghost" type="button" @onclick="ClosePicker">Applica</button>
+        </div>
+      </div>
+    </div>
+  }
+}
+else
+{
+  @* =================== MODALITÀ CONFRONTO =================== *@
+  <div class="compare-panel card sidebar-content-card" style="margin-top:10px; flex: 1; min-height: 0; display: flex; flex-direction: column; overflow-y: auto;">
+    <div class="card-body">
+      <div class="compare-head">
+        <div class="compare-title">Confronta campagne</div>
+
+        <div class="compare-pickers compare-pickers--stacked">
+          <label class="cmp-label">
+            <span>Campagna A</span>
+            <select class="cmp-select" @bind="_selA">
+              @foreach (var c in _campaigns)
+              {
+                <option value="@c.Id">@c.Name</option>
+              }
+            </select>
+          </label>
+
+          <label class="cmp-label">
+            <span>Campagna B</span>
+            <select class="cmp-select" @bind="_selB">
+              @foreach (var c in _campaigns)
+              {
+                <option value="@c.Id">@c.Name</option>
+              }
+            </select>
+          </label>
+        </div>
+      </div>
+
+      @if (A is not null && B is not null)
+      {
+        <table class="cmp-table">
+          <thead>
+            <tr>
+              <th>Metrica</th>
+              <th>@A.Name</th>
+              <th>@B.Name</th>
+              <th>Confronto</th>
+            </tr>
+          </thead>
+          <tbody>
+            @foreach (var r in _rows)
+            {
+              var a = r.Accessor(A);
+              var b = r.Accessor(B);
+              var d = Delta(a, b, r.Suffix, r.HigherIsBetter);
+
+              <tr>
+                <td class="metric-name">@r.Name</td>
+                <td>@Format(a, r.Suffix)</td>
+                <td>@Format(b, r.Suffix)</td>
+                <td class="delta-cell @d.cls">
+                  <span class="delta-val">@d.text</span>
+                  <span class="delta-icon">@d.icon</span>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      }
+      else
+      {
+        <div class="cmp-hint">Seleziona due campagne per vedere il confronto.</div>
+      }
+    </div>
+  </div>
+}
+
+@* Footer utente fisso in basso a sinistra *@
+<div class="sidebar-footer">
+  <div class="user-card">
+    <div class="avatar">PC</div>
+    <div class="user-info">
+      <div class="user-name">Paolo Castellaro</div>
+      <div class="user-sub">Utente</div>
+    </div>
+  </div>
+</div>
+
+@code {
+  private bool compareMode = false;
+
+  /* ===== Modello dati ===== */
+  public record Campaign(string Id, string Name, int MonthIndex, string Status,
+                         double Cpa, double Ctr, double Purchases, double Roas);
+
+  /* ===== Dataset (12 mesi) ===== */
+  List<Campaign> AllCampaigns = new()
+  {
+    new("c01","Campagna Gennaio",   1, "attiva",   -12,  7, 18, 1.9),
+    new("c02","Campagna Febbraio",  2, "attiva",    -9,  6, 15, 1.8),
+    new("c03","Campagna Marzo",     3, "attiva",   -11,  8, 20, 2.0),
+    new("c04","Campagna Aprile",    4, "attiva",   -13,  9, 22, 2.1),
+    new("c05","Campagna Maggio",    5, "attiva",   -14, 10, 24, 2.2),
+    new("c06","Campagna Giugno",    6, "attiva",   -12,  9, 23, 2.1),
+    new("c07","Campagna Luglio",    7, "attiva",    -8,  7, 17, 1.7),
+    new("c08","Campagna Agosto",    8, "attiva",    -7,  6, 16, 1.6),
+    new("c09","Campagna Settembre", 9, "attiva",   -10,  8, 19, 1.9),
+    new("c10","Campagna Ottobre",  10, "attiva",   -22, 18, 35, 3.0),
+    new("c11","Campagna Novembre", 11, "in setup", -10,  9, 14, 1.7),
+    new("c12","Campagna Dicembre", 12, "attiva",   -15, 12, 28, 2.4),
+  };
+
+  /* ===== Stato selezione (lista) ===== */
+  private bool showPicker = false;
+  private string PickerSearchText { get; set; } = string.Empty;
+  private HashSet<string> SelectedIds = new();
+
+  protected override void OnInitialized()
+  {
+    // di default: tutte selezionate
+    SelectedIds = AllCampaigns.Select(c => c.Id).ToHashSet();
+  }
+
+  private IEnumerable<Campaign> VisibleCampaigns
+    => AllCampaigns
+       .Where(c => SelectedIds.Contains(c.Id))
+       .OrderByDescending(c => c.MonthIndex); // più recenti in alto
+
+  private void OpenPicker()  => showPicker = true;
+  private void ClosePicker() => showPicker = false;
+
+  private bool IsSelected(string id) => SelectedIds.Contains(id);
+
+  private void ToggleSelection(string id, bool value)
+  {
+    if (value) SelectedIds.Add(id);
+    else SelectedIds.Remove(id);
+    StateHasChanged();
+  }
+
+  private void SelectAllIds()
+  {
+    SelectedIds = AllCampaigns.Select(c => c.Id).ToHashSet();
+  }
+
+  private void ClearAllIds() => SelectedIds.Clear();
+
+  /* ===== Dati per confronto ===== */
+  private IReadOnlyList<Campaign> _campaigns => AllCampaigns;
+  private string? _selA = "c11"; // default
+  private string? _selB = "c10"; // default
+  private Campaign? A => _campaigns.FirstOrDefault(c => c.Id == _selA);
+  private Campaign? B => _campaigns.FirstOrDefault(c => c.Id == _selB);
+
+  private sealed class RowDef
+  {
+    public required string Name { get; init; }
+    public required Func<Campaign, double> Accessor { get; init; }
+    public string Suffix { get; init; } = "%";
+    public bool HigherIsBetter { get; init; } = true;
+  }
+
+  private readonly List<RowDef> _rows = new()
+  {
+    new() { Name = "CPA",      Accessor = c => c.Cpa,       HigherIsBetter = false, Suffix="%" },
+    new() { Name = "CTR",      Accessor = c => c.Ctr,       HigherIsBetter = true,  Suffix="%" },
+    new() { Name = "Acquisti", Accessor = c => c.Purchases, HigherIsBetter = true,  Suffix="%" },
+    new() { Name = "ROAS",     Accessor = c => c.Roas,      HigherIsBetter = true,  Suffix="x" },
+  };
+
+  private static (string text, string cls, MarkupString icon) Delta(
+      double a, double b, string suffix, bool higherIsBetter)
+  {
+    var diff = b - a; // B vs A
+    var up   = (diff > 0 && higherIsBetter) || (diff < 0 && !higherIsBetter);
+    var down = (diff < 0 && higherIsBetter) || (diff > 0 && !higherIsBetter);
+
+    string cls = down ? "delta-down" : up ? "delta-up" : "delta-flat";
+    string txt = suffix == "x"
+      ? $"{diff.ToString("+0.##;-0.##;0", CultureInfo.InvariantCulture)}x"
+      : $"{diff.ToString("+0'%' ;-0'%' ;0'%' ", CultureInfo.InvariantCulture)}";
+
+    var iconSvg = up
+      ? "<svg width='12' height='12' viewBox='0 0 24 24' fill='currentColor'><path d='M12 5l6 6h-4v8h-4v-8H6z'/></svg>"
+      : down
+        ? "<svg width='12' height='12' viewBox='0 0 24 24' fill='currentColor'><path d='M12 19l-6-6h4V5h4v8h4z'/></svg>"
+        : "<svg width='12' height='12' viewBox='0 0 24 24' fill='currentColor'><rect x='5' y='11' width='14' height='2'/></svg>";
+
+    return (txt, cls, (MarkupString)iconSvg);
+  }
+
+  private static string Format(double val, string suffix)
+    => suffix == "x"
+       ? $"{val.ToString("0.##", CultureInfo.InvariantCulture)}x"
+       : $"{val.ToString("+0'%' ;-0'%' ;0'%'", CultureInfo.InvariantCulture)}";
+
+  private static string MonthName(int i)
+    => CultureInfo.GetCultureInfo("it-IT").DateTimeFormat.GetMonthName(i);
+
+  private void ToggleCompare() => compareMode = !compareMode;
+}
