@@ -27,7 +27,7 @@
     gap: 0.25rem;
 }
 
-.nav-link {
+.nav-link, .dropdown-toggle {
     display: flex;
     align-items: center;
     gap: 0.75rem;
@@ -38,9 +38,15 @@
     transition: all 0.3s ease;
     position: relative;
     overflow: hidden;
+    background: transparent;
+    border: none;
+    cursor: pointer;
+    width: 100%;
+    font-size: inherit;
+    font-family: inherit;
 }
 
-.nav-link::before {
+.nav-link::before, .dropdown-toggle::before {
     content: '';
     position: absolute;
     left: 0;
@@ -52,12 +58,12 @@
     transition: opacity 0.3s ease;
 }
 
-.nav-link:hover {
+.nav-link:hover, .dropdown-toggle:hover {
     background: rgba(139, 92, 246, 0.1);
     color: #e0e0e0;
 }
 
-.nav-link:hover::before {
+.nav-link:hover::before, .dropdown-toggle:hover::before {
     opacity: 0.6;
 }
 
@@ -81,6 +87,113 @@
 .nav-text {
     font-size: 0.95rem;
     letter-spacing: 0.3px;
+    flex: 1;
+    text-align: left;
+}
+
+/* Dropdown */
+.nav-dropdown {
+    position: relative;
+}
+
+.dropdown-toggle {
+    justify-content: space-between;
+}
+
+.dropdown-arrow {
+    font-size: 0.7rem;
+    transition: transform 0.3s ease;
+    opacity: 0.7;
+    margin-left: auto;
+}
+
+.dropdown-arrow.rotated {
+    transform: rotate(180deg);
+}
+
+.nav-dropdown.active .dropdown-toggle {
+    background: linear-gradient(90deg, rgba(157, 78, 221, 0.15) 0%, rgba(0, 240, 255, 0.05) 100%);
+    color: #ffffff;
+}
+
+.nav-dropdown.active .dropdown-toggle::before {
+    opacity: 0.8;
+}
+
+.dropdown-menu {
+    display: flex;
+    flex-direction: column;
+    gap: 0.15rem;
+    padding: 0.5rem 0;
+    padding-left: 2rem;
+    margin-top: 0.25rem;
+}
+
+.dropdown-item {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.6rem 1rem;
+    color: rgba(160, 160, 160, 0.9);
+    text-decoration: none;
+    border-radius: 0.5rem;
+    transition: all 0.3s ease;
+    font-size: 0.9rem;
+    position: relative;
+}
+
+.dropdown-item::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    width: 2px;
+    background: linear-gradient(180deg, #9d4edd 0%, #00f0ff 100%);
+    opacity: 0;
+    transition: opacity 0.3s ease;
+}
+
+.dropdown-item:hover {
+    background: rgba(139, 92, 246, 0.08);
+    color: #e0e0e0;
+}
+
+.dropdown-item:hover::before {
+    opacity: 0.5;
+}
+
+.dropdown-item.active {
+    background: rgba(157, 78, 221, 0.1);
+    color: #ffffff;
+    font-weight: 500;
+}
+
+.dropdown-item.active::before {
+    opacity: 1;
+}
+
+/* Pulsante Confronta */
+.compare-btn {
+    margin-top: 0.5rem;
+    background: linear-gradient(135deg, rgba(0, 240, 255, 0.1), rgba(157, 78, 221, 0.1));
+    border: 1px solid rgba(0, 240, 255, 0.2);
+}
+
+.compare-btn:hover {
+    background: linear-gradient(135deg, rgba(0, 240, 255, 0.2), rgba(157, 78, 221, 0.2));
+    border-color: rgba(0, 240, 255, 0.4);
+    box-shadow: 0 0 20px rgba(0, 240, 255, 0.2);
+    color: #ffffff;
+}
+
+.compare-btn .nav-icon {
+    animation: rotate 3s linear infinite;
+}
+
+@keyframes rotate {
+    0% { transform: rotate(0deg); }
+    100% { transform: rotate(360deg); }
 }
 
 /* Responsive */
@@ -110,5 +223,18 @@
 
     .nav-text {
         font-size: 0.75rem;
+    }
+
+    .dropdown-menu {
+        position: absolute;
+        top: 100%;
+        left: 0;
+        background: rgba(10, 0, 21, 0.98);
+        border: 1px solid rgba(157, 78, 221, 0.3);
+        border-radius: 0.5rem;
+        padding: 0.5rem;
+        padding-left: 0.5rem;
+        box-shadow: 0 4px 20px rgba(157, 78, 221, 0.3);
+        z-index: 1000;
     }
 }

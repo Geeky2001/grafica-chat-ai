@@ -40,6 +40,7 @@ builder.Services.AddScoped<DataIngestor>();
 builder.Services.AddSingleton<SemanticSearch>();
 builder.Services.AddChatClient(chatClient).UseFunctionInvocation().UseLogging();
 builder.Services.AddEmbeddingGenerator(embeddingGenerator);
+builder.Services.AddSingleton<ChatStateService>(); // Servizio per salvare lo stato della Chat AI
 
 // === Mini-kernel Python ===
 // Config in appsettings.Development.json:

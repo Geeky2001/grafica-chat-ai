@@ -7,6 +7,7 @@
 @inject NavigationManager Nav
 @inject SemanticSearch Search
 @inject PythonRunner Runner
+@inject ChatStateService ChatStateService
 @implements IDisposable
 
 <PageTitle>AurumAI</PageTitle>
@@ -94,8 +95,19 @@ Se non è grafico né ricerca, rispondi in modo utile e conciso.
 
     protected override void OnInitialized()
     {
-        statefulMessageCount = 0;
-        messages.Add(new(ChatRole.System, SystemPrompt));
+        // Ripristina lo stato salvato se esiste
+        if (ChatStateService.HasSavedState())
+        {
+            messages.Clear();
+            messages.AddRange(ChatStateService.Messages);
+            chatOptions.ConversationId = ChatStateService.ConversationId;
+            statefulMessageCount = ChatStateService.StatefulMessageCount;
+        }
+        else
+        {
+            statefulMessageCount = 0;
+            messages.Add(new(ChatRole.System, SystemPrompt));
+        }
 
         // TOOL: search
         var searchTool = AIFunctionFactory.Create(
@@ -112,6 +124,23 @@ Se non è grafico né ricerca, rispondi in modo utile e conciso.
         );
 
         chatOptions.Tools = [ searchTool, pythonTool ];
+
+        // Ascolta i cambiamenti di navigazione per salvare lo stato
+        Nav.LocationChanged += OnLocationChanged;
+    }
+
+    private void OnLocationChanged(object? sender, Microsoft.AspNetCore.Components.Routing.LocationChangedEventArgs e)
+    {
+        // Salva lo stato quando si naviga via dalla chat
+        if (!e.Location.EndsWith("/") && !e.Location.Contains("/?"))
+        {
+            SaveChatState();
+        }
+    }
+
+    private void SaveChatState()
+    {
+        ChatStateService.SaveState(messages, chatOptions.ConversationId, statefulMessageCount);
     }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -176,6 +205,8 @@ Se non è grafico né ricerca, rispondi in modo utile e conciso.
         statefulMessageCount = 0;
         await chatInput!.FocusAsync();
         isStreaming = false;
+        // Cancella anche lo stato salvato
+        ChatStateService.ClearState();
     }
 
     // ======= TOOL: Ricerca (quote compatta: max 5 parole) =======
@@ -196,5 +227,9 @@ Se non è grafico né ricerca, rispondi in modo utile e conciso.
             $"<result filename=\"{r.DocumentId}\" page_number=\"{r.PageNumber}\">{Quote5(r.Text)}</result>");
     }
 
-    public void Dispose() => currentResponseCancellation?.Cancel();
+    public void Dispose()
+    {
+        currentResponseCancellation?.Cancel();
+        Nav.LocationChanged -= OnLocationChanged;
+    }
 }

@@ -1,0 +1,224 @@
+@page "/dashboard/compare"
+@using GraficaChat.Services.Meta
+@inject MetaInsightsService InsightsService
+@inject ILogger<Compare> Logger
+
+<div class="dashboard-container">
+    <div class="dashboard-header">
+        <h1 class="dashboard-title">🔄 Confronta Dashboard</h1>
+        <p class="dashboard-subtitle">Confronta le performance tra diversi periodi temporali</p>
+    </div>
+
+    <div class="compare-container">
+        <div class="compare-section">
+            <div class="compare-card">
+                <div class="compare-header">
+                    <h3>📊 Periodo 1</h3>
+                    <div class="period-controls">
+                        <label>Da:</label>
+                        <input type="date" @bind="period1Start" class="date-input" />
+                        <label>A:</label>
+                        <input type="date" @bind="period1End" class="date-input" />
+                    </div>
+                </div>
+                <div class="compare-metrics">
+                    <div class="metric-item">
+                        <span class="metric-label">Spesa Totale</span>
+                        <span class="metric-value">€@period1Spend.ToString("N2")</span>
+                    </div>
+                    <div class="metric-item">
+                        <span class="metric-label">Impressioni</span>
+                        <span class="metric-value">@FormatNumber(period1Impressions)</span>
+                    </div>
+                    <div class="metric-item">
+                        <span class="metric-label">Click</span>
+                        <span class="metric-value">@FormatNumber(period1Clicks)</span>
+                    </div>
+                    <div class="metric-item">
+                        <span class="metric-label">ROAS</span>
+                        <span class="metric-value">@period1Roas.ToString("N2")x</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="compare-divider">
+            <div class="divider-icon">⚡</div>
+        </div>
+
+        <div class="compare-section">
+            <div class="compare-card">
+                <div class="compare-header">
+                    <h3>📊 Periodo 2</h3>
+                    <div class="period-controls">
+                        <label>Da:</label>
+                        <input type="date" @bind="period2Start" class="date-input" />
+                        <label>A:</label>
+                        <input type="date" @bind="period2End" class="date-input" />
+                    </div>
+                </div>
+                <div class="compare-metrics">
+                    <div class="metric-item">
+                        <span class="metric-label">Spesa Totale</span>
+                        <span class="metric-value">€@period2Spend.ToString("N2")</span>
+                    </div>
+                    <div class="metric-item">
+                        <span class="metric-label">Impressioni</span>
+                        <span class="metric-value">@FormatNumber(period2Impressions)</span>
+                    </div>
+                    <div class="metric-item">
+                        <span class="metric-label">Click</span>
+                        <span class="metric-value">@FormatNumber(period2Clicks)</span>
+                    </div>
+                    <div class="metric-item">
+                        <span class="metric-label">ROAS</span>
+                        <span class="metric-value">@period2Roas.ToString("N2")x</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="compare-actions">
+        <button @onclick="LoadComparisonAsync" class="compare-btn-action" disabled="@isLoading">
+            @if (isLoading)
+            {
+                <span class="loading-spinner"></span>
+            }
+            else
+            {
+                <span>🔄</span>
+            }
+            Confronta Periodi
+        </button>
+        <button @onclick="ResetComparison" class="reset-btn">
+            Resetta
+        </button>
+    </div>
+
+    @if (showResults)
+    {
+        <div class="comparison-results">
+            <h3>📈 Risultati del Confronto</h3>
+            <div class="results-grid">
+                <div class="result-card">
+                    <div class="result-label">Variazione Spesa</div>
+                    <div class="result-value @(GetChangeClass(spendChange))">
+                        @(spendChange >= 0 ? "+" : "")@spendChange.ToString("N2")%
+                    </div>
+                </div>
+                <div class="result-card">
+                    <div class="result-label">Variazione Impressioni</div>
+                    <div class="result-value @(GetChangeClass(impressionsChange))">
+                        @(impressionsChange >= 0 ? "+" : "")@impressionsChange.ToString("N2")%
+                    </div>
+                </div>
+                <div class="result-card">
+                    <div class="result-label">Variazione Click</div>
+                    <div class="result-value @(GetChangeClass(clicksChange))">
+                        @(clicksChange >= 0 ? "+" : "")@clicksChange.ToString("N2")%
+                    </div>
+                </div>
+                <div class="result-card">
+                    <div class="result-label">Variazione ROAS</div>
+                    <div class="result-value @(GetChangeClass(roasChange))">
+                        @(roasChange >= 0 ? "+" : "")@roasChange.ToString("N2")%
+                    </div>
+                </div>
+            </div>
+        </div>
+    }
+</div>
+
+@code {
+    private bool isLoading = false;
+    private bool showResults = false;
+
+    // Periodo 1
+    private DateTime period1Start = DateTime.UtcNow.Date.AddDays(-30);
+    private DateTime period1End = DateTime.UtcNow.Date;
+    private double period1Spend = 0;
+    private double period1Impressions = 0;
+    private double period1Clicks = 0;
+    private double period1Roas = 0;
+
+    // Periodo 2
+    private DateTime period2Start = DateTime.UtcNow.Date.AddDays(-60);
+    private DateTime period2End = DateTime.UtcNow.Date.AddDays(-30);
+    private double period2Spend = 0;
+    private double period2Impressions = 0;
+    private double period2Clicks = 0;
+    private double period2Roas = 0;
+
+    // Variazioni
+    private double spendChange = 0;
+    private double impressionsChange = 0;
+    private double clicksChange = 0;
+    private double roasChange = 0;
+
+    private async Task LoadComparisonAsync()
+    {
+        try
+        {
+            isLoading = true;
+            StateHasChanged();
+
+            // TODO: Implementare il caricamento effettivo dei dati
+            // Per ora usiamo valori di esempio
+            await Task.Delay(1000);
+
+            period1Spend = 1500;
+            period1Impressions = 50000;
+            period1Clicks = 2500;
+            period1Roas = 3.5;
+
+            period2Spend = 1200;
+            period2Impressions = 45000;
+            period2Clicks = 2200;
+            period2Roas = 3.2;
+
+            CalculateChanges();
+            showResults = true;
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Error loading comparison data");
+        }
+        finally
+        {
+            isLoading = false;
+            StateHasChanged();
+        }
+    }
+
+    private void CalculateChanges()
+    {
+        spendChange = period2Spend > 0 ? ((period1Spend - period2Spend) / period2Spend) * 100 : 0;
+        impressionsChange = period2Impressions > 0 ? ((period1Impressions - period2Impressions) / period2Impressions) * 100 : 0;
+        clicksChange = period2Clicks > 0 ? ((period1Clicks - period2Clicks) / period2Clicks) * 100 : 0;
+        roasChange = period2Roas > 0 ? ((period1Roas - period2Roas) / period2Roas) * 100 : 0;
+    }
+
+    private void ResetComparison()
+    {
+        period1Start = DateTime.UtcNow.Date.AddDays(-30);
+        period1End = DateTime.UtcNow.Date;
+        period2Start = DateTime.UtcNow.Date.AddDays(-60);
+        period2End = DateTime.UtcNow.Date.AddDays(-30);
+        showResults = false;
+    }
+
+    private string GetChangeClass(double change)
+    {
+        return change >= 0 ? "positive" : "negative";
+    }
+
+    private string FormatNumber(double number)
+    {
+        if (number >= 1_000_000)
+            return $"{number / 1_000_000:N1}M";
+        if (number >= 1_000)
+            return $"{number / 1_000:N1}K";
+        return number.ToString("N0");
+    }
+}

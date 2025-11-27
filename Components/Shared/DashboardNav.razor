@@ -5,31 +5,54 @@
         <h2 class="nav-title">📊 Dashboard</h2>
     </div>
     <div class="nav-links">
+        <!-- Link Chat AI -->
         <a href="/" class="nav-link @(IsActive("/") ? "active" : "")">
             <span class="nav-icon">💬</span>
             <span class="nav-text">Chat AI</span>
         </a>
-        <a href="/dashboard/overview" class="nav-link @(IsActive("/dashboard/overview") ? "active" : "")">
-            <span class="nav-icon">📈</span>
-            <span class="nav-text">Overview</span>
-        </a>
-        <a href="/dashboard/performance" class="nav-link @(IsActive("/dashboard/performance") ? "active" : "")">
-            <span class="nav-icon">⏱️</span>
-            <span class="nav-text">Performance</span>
-        </a>
-        <a href="/dashboard/demographics" class="nav-link @(IsActive("/dashboard/demographics") ? "active" : "")">
-            <span class="nav-icon">👥</span>
-            <span class="nav-text">Demografia</span>
-        </a>
-        <a href="/dashboard/placements" class="nav-link @(IsActive("/dashboard/placements") ? "active" : "")">
-            <span class="nav-icon">📱</span>
-            <span class="nav-text">Placements</span>
-        </a>
+
+        <!-- Dropdown per Dashboard -->
+        <div class="nav-dropdown @(isDropdownOpen ? "open" : "") @(IsDashboardActive() ? "active" : "")">
+            <button class="nav-link dropdown-toggle" @onclick="ToggleDropdown" @onclick:stopPropagation="true">
+                <span class="nav-icon">📈</span>
+                <span class="nav-text">Dashboard</span>
+                <span class="dropdown-arrow @(isDropdownOpen ? "rotated" : "")">▼</span>
+            </button>
+
+            @if (isDropdownOpen)
+            {
+                <div class="dropdown-menu">
+                    <a href="/dashboard/overview" class="dropdown-item @(IsActive("/dashboard/overview") ? "active" : "")" @onclick="() => NavigateAndClose("/dashboard/overview")">
+                        <span class="nav-icon">📊</span>
+                        <span class="nav-text">Overview</span>
+                    </a>
+                    <a href="/dashboard/performance" class="dropdown-item @(IsActive("/dashboard/performance") ? "active" : "")" @onclick="() => NavigateAndClose("/dashboard/performance")">
+                        <span class="nav-icon">⏱️</span>
+                        <span class="nav-text">Performance</span>
+                    </a>
+                    <a href="/dashboard/demographics" class="dropdown-item @(IsActive("/dashboard/demographics") ? "active" : "")" @onclick="() => NavigateAndClose("/dashboard/demographics")">
+                        <span class="nav-icon">👥</span>
+                        <span class="nav-text">Demografia</span>
+                    </a>
+                    <a href="/dashboard/placements" class="dropdown-item @(IsActive("/dashboard/placements") ? "active" : "")" @onclick="() => NavigateAndClose("/dashboard/placements")">
+                        <span class="nav-icon">📱</span>
+                        <span class="nav-text">Placements</span>
+                    </a>
+                </div>
+            }
+        </div>
+
+        <!-- Pulsante Confronta -->
+        <button class="nav-link compare-btn" @onclick="OpenCompare">
+            <span class="nav-icon">🔄</span>
+            <span class="nav-text">Confronta</span>
+        </button>
     </div>
 </nav>
 
 @code {
     private string currentUrl = string.Empty;
+    private bool isDropdownOpen = false;
 
     protected override void OnInitialized()
     {
@@ -40,7 +63,27 @@
     private void OnLocationChanged(object? sender, Microsoft.AspNetCore.Components.Routing.LocationChangedEventArgs e)
     {
         currentUrl = NavigationManager.ToBaseRelativePath(e.Location);
+        isDropdownOpen = false; // Chiudi il dropdown quando si naviga
         StateHasChanged();
+    }
+
+    private void ToggleDropdown()
+    {
+        isDropdownOpen = !isDropdownOpen;
+        StateHasChanged();
+    }
+
+    private void NavigateAndClose(string path)
+    {
+        isDropdownOpen = false;
+        NavigationManager.NavigateTo(path);
+    }
+
+    private void OpenCompare()
+    {
+        // TODO: Implementare la funzionalità di confronto
+        // Per ora navighiamo a una pagina di confronto placeholder
+        NavigationManager.NavigateTo("/dashboard/compare");
     }
 
     private bool IsActive(string path)
@@ -50,6 +93,11 @@
             return currentUrl == "" || currentUrl == "/";
         }
         return currentUrl.StartsWith(path.TrimStart('/'));
+    }
+
+    private bool IsDashboardActive()
+    {
+        return currentUrl.StartsWith("dashboard/");
     }
 
     public void Dispose()
