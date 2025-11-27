@@ -2,6 +2,7 @@ using Microsoft.Extensions.AI;
 using GraficaChat.Components;
 using GraficaChat.Services;
 using GraficaChat.Services.Ingestion;
+using GraficaChat.Services.Meta;
 using OpenAI;
 using System.ClientModel;
 using Microsoft.Extensions.FileProviders;
@@ -45,6 +46,12 @@ builder.Services.AddEmbeddingGenerator(embeddingGenerator);
 // "Python": { "Exe": "py", "Args": "-3.13" }  // oppure path completo a python.exe
 builder.Services.Configure<PythonRunnerOptions>(builder.Configuration.GetSection("Python"));
 builder.Services.AddSingleton<PythonRunner>();
+
+// === Meta Graph API Services ===
+// Config in appsettings.json o user-secrets:
+// "Meta": { "AccessToken": "YOUR-TOKEN", "AdAccountId": "act_YOUR-ID" }
+builder.Services.AddHttpClient<MetaGraphApiClient>();
+builder.Services.AddSingleton<MetaInsightsService>();
 
 var app = builder.Build();
 

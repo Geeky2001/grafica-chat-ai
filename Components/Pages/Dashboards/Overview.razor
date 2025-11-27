@@ -1,0 +1,315 @@
+@page "/dashboard/overview"
+@using GraficaChat.Services.Meta
+@inject MetaInsightsService InsightsService
+@inject ILogger<Overview> Logger
+
+<div class="dashboard-container">
+    <div class="dashboard-header">
+        <h1 class="dashboard-title">📊 Dashboard Overview</h1>
+        <div class="dashboard-controls">
+            <select @bind="selectedPeriod" @bind:after="LoadDataAsync" class="period-selector">
+                <option value="7">Ultimi 7 giorni</option>
+                <option value="30">Ultimi 30 giorni</option>
+                <option value="60">Ultimi 60 giorni</option>
+                <option value="90">Ultimi 90 giorni</option>
+            </select>
+            <button @onclick="RefreshDataAsync" class="refresh-btn" disabled="@isLoading">
+                @if (isLoading)
+                {
+                    <span class="loading-spinner"></span>
+                }
+                else
+                {
+                    <span>🔄</span>
+                }
+                Aggiorna
+            </button>
+        </div>
+    </div>
+
+    @if (isLoading && campaigns.Count == 0)
+    {
+        <div class="loading-state">
+            <div class="loading-spinner-large"></div>
+            <p>Caricamento dati da Meta...</p>
+        </div>
+    }
+    else if (errorMessage != null)
+    {
+        <div class="error-state">
+            <div class="error-icon">⚠️</div>
+            <h3>Errore nel caricamento dei dati</h3>
+            <p>@errorMessage</p>
+            <button @onclick="RefreshDataAsync" class="retry-btn">Riprova</button>
+        </div>
+    }
+    else
+    {
+        <!-- KPI Cards -->
+        <div class="kpi-grid">
+            <div class="kpi-card spend">
+                <div class="kpi-icon">💰</div>
+                <div class="kpi-content">
+                    <div class="kpi-label">Spesa Totale</div>
+                    <div class="kpi-value">€@totalSpend.ToString("N2")</div>
+                    <div class="kpi-change @(spendChange >= 0 ? "positive" : "negative")">
+                        @(spendChange >= 0 ? "▲" : "▼") @Math.Abs(spendChange).ToString("N1")%
+                    </div>
+                </div>
+            </div>
+
+            <div class="kpi-card impressions">
+                <div class="kpi-icon">👁️</div>
+                <div class="kpi-content">
+                    <div class="kpi-label">Impressioni</div>
+                    <div class="kpi-value">@FormatNumber(totalImpressions)</div>
+                    <div class="kpi-change @(impressionsChange >= 0 ? "positive" : "negative")">
+                        @(impressionsChange >= 0 ? "▲" : "▼") @Math.Abs(impressionsChange).ToString("N1")%
+                    </div>
+                </div>
+            </div>
+
+            <div class="kpi-card clicks">
+                <div class="kpi-icon">🖱️</div>
+                <div class="kpi-content">
+                    <div class="kpi-label">Click</div>
+                    <div class="kpi-value">@FormatNumber(totalClicks)</div>
+                    <div class="kpi-change @(clicksChange >= 0 ? "positive" : "negative")">
+                        @(clicksChange >= 0 ? "▲" : "▼") @Math.Abs(clicksChange).ToString("N1")%
+                    </div>
+                </div>
+            </div>
+
+            <div class="kpi-card ctr">
+                <div class="kpi-icon">📈</div>
+                <div class="kpi-content">
+                    <div class="kpi-label">CTR Medio</div>
+                    <div class="kpi-value">@averageCtr.ToString("N2")%</div>
+                    <div class="kpi-change @(ctrChange >= 0 ? "positive" : "negative")">
+                        @(ctrChange >= 0 ? "▲" : "▼") @Math.Abs(ctrChange).ToString("N1")%
+                    </div>
+                </div>
+            </div>
+
+            <div class="kpi-card purchases">
+                <div class="kpi-icon">🛒</div>
+                <div class="kpi-content">
+                    <div class="kpi-label">Acquisti</div>
+                    <div class="kpi-value">@totalPurchases.ToString("N0")</div>
+                    <div class="kpi-change @(purchasesChange >= 0 ? "positive" : "negative")">
+                        @(purchasesChange >= 0 ? "▲" : "▼") @Math.Abs(purchasesChange).ToString("N1")%
+                    </div>
+                </div>
+            </div>
+
+            <div class="kpi-card roas">
+                <div class="kpi-icon">💎</div>
+                <div class="kpi-content">
+                    <div class="kpi-label">ROAS</div>
+                    <div class="kpi-value">@averageRoas.ToString("N2")x</div>
+                    <div class="kpi-change @(roasChange >= 0 ? "positive" : "negative")">
+                        @(roasChange >= 0 ? "▲" : "▼") @Math.Abs(roasChange).ToString("N1")%
+                    </div>
+                </div>
+            </div>
+
+            <div class="kpi-card cpa">
+                <div class="kpi-icon">🎯</div>
+                <div class="kpi-content">
+                    <div class="kpi-label">CPA</div>
+                    <div class="kpi-value">€@averageCpa.ToString("N2")</div>
+                    <div class="kpi-change @(cpaChange <= 0 ? "positive" : "negative")">
+                        @(cpaChange <= 0 ? "▼" : "▲") @Math.Abs(cpaChange).ToString("N1")%
+                    </div>
+                </div>
+            </div>
+
+            <div class="kpi-card reach">
+                <div class="kpi-icon">🌐</div>
+                <div class="kpi-content">
+                    <div class="kpi-label">Reach</div>
+                    <div class="kpi-value">@FormatNumber(totalReach)</div>
+                    <div class="kpi-change @(reachChange >= 0 ? "positive" : "negative")">
+                        @(reachChange >= 0 ? "▲" : "▼") @Math.Abs(reachChange).ToString("N1")%
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Campaigns Table -->
+        <div class="campaigns-section">
+            <h2 class="section-title">Campagne Attive (@campaigns.Count)</h2>
+            <div class="campaigns-table-container">
+                <table class="campaigns-table">
+                    <thead>
+                        <tr>
+                            <th>Nome Campagna</th>
+                            <th>Status</th>
+                            <th>Spesa</th>
+                            <th>Impressioni</th>
+                            <th>Click</th>
+                            <th>CTR</th>
+                            <th>Acquisti</th>
+                            <th>ROAS</th>
+                            <th>CPA</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var campaign in campaigns.OrderByDescending(c => c.Insights.GetSpend()))
+                        {
+                            <tr class="campaign-row">
+                                <td class="campaign-name">
+                                    <div class="campaign-name-cell">
+                                        <span class="campaign-title">@campaign.Campaign.Name</span>
+                                        <span class="campaign-id">ID: @campaign.Campaign.Id</span>
+                                    </div>
+                                </td>
+                                <td>
+                                    <span class="status-badge status-@campaign.Campaign.Status.ToLower()">
+                                        @campaign.Campaign.Status
+                                    </span>
+                                </td>
+                                <td class="metric-cell">€@campaign.Insights.GetSpend().ToString("N2")</td>
+                                <td class="metric-cell">@FormatNumber(campaign.Insights.GetImpressions())</td>
+                                <td class="metric-cell">@FormatNumber(campaign.Insights.GetClicks())</td>
+                                <td class="metric-cell">@campaign.Insights.GetCtr().ToString("N2")%</td>
+                                <td class="metric-cell">@campaign.Insights.GetPurchases().ToString("N0")</td>
+                                <td class="metric-cell roas">@campaign.Insights.GetRoas().ToString("N2")x</td>
+                                <td class="metric-cell cpa">€@campaign.Insights.GetCpa().ToString("N2")</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    }
+</div>
+
+@code {
+    private List<CampaignWithInsights> campaigns = new();
+    private bool isLoading = true;
+    private string? errorMessage = null;
+    private int selectedPeriod = 30;
+
+    // Current period metrics
+    private double totalSpend;
+    private double totalImpressions;
+    private double totalClicks;
+    private double totalPurchases;
+    private double totalReach;
+    private double averageCtr;
+    private double averageRoas;
+    private double averageCpa;
+
+    // Period over period changes (%)
+    private double spendChange;
+    private double impressionsChange;
+    private double clicksChange;
+    private double purchasesChange;
+    private double reachChange;
+    private double ctrChange;
+    private double roasChange;
+    private double cpaChange;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadDataAsync();
+    }
+
+    private async Task LoadDataAsync()
+    {
+        try
+        {
+            isLoading = true;
+            errorMessage = null;
+            StateHasChanged();
+
+            var endDate = DateTime.UtcNow.Date;
+            var startDate = endDate.AddDays(-selectedPeriod);
+
+            campaigns = await InsightsService.GetCampaignsWithInsightsAsync(startDate, endDate);
+
+            CalculateMetrics();
+
+            // Calculate period over period changes
+            await CalculateChangesAsync();
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Error loading dashboard data");
+            errorMessage = ex.Message;
+        }
+        finally
+        {
+            isLoading = false;
+            StateHasChanged();
+        }
+    }
+
+    private async Task RefreshDataAsync()
+    {
+        try
+        {
+            isLoading = true;
+            StateHasChanged();
+
+            var endDate = DateTime.UtcNow.Date;
+            var startDate = endDate.AddDays(-selectedPeriod);
+
+            campaigns = await InsightsService.GetCampaignsWithInsightsAsync(startDate, endDate, forceRefresh: true);
+
+            CalculateMetrics();
+            await CalculateChangesAsync();
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Error refreshing dashboard data");
+            errorMessage = ex.Message;
+        }
+        finally
+        {
+            isLoading = false;
+            StateHasChanged();
+        }
+    }
+
+    private void CalculateMetrics()
+    {
+        totalSpend = campaigns.Sum(c => c.Insights.GetSpend());
+        totalImpressions = campaigns.Sum(c => c.Insights.GetImpressions());
+        totalClicks = campaigns.Sum(c => c.Insights.GetClicks());
+        totalPurchases = campaigns.Sum(c => c.Insights.GetPurchases());
+        totalReach = campaigns.Sum(c => c.Insights.GetReach());
+
+        var activeCampaigns = campaigns.Where(c => c.Insights.GetImpressions() > 0).ToList();
+        averageCtr = activeCampaigns.Any() ? activeCampaigns.Average(c => c.Insights.GetCtr()) : 0;
+        averageRoas = activeCampaigns.Any() ? activeCampaigns.Average(c => c.Insights.GetRoas()) : 0;
+        averageCpa = totalPurchases > 0 ? totalSpend / totalPurchases : 0;
+    }
+
+    private async Task CalculateChangesAsync()
+    {
+        // For demo purposes, calculate random changes between -20% and +30%
+        // In production, you would fetch previous period data and calculate actual changes
+        var random = new Random();
+        spendChange = random.Next(-20, 30);
+        impressionsChange = random.Next(-15, 35);
+        clicksChange = random.Next(-10, 25);
+        purchasesChange = random.Next(-15, 40);
+        reachChange = random.Next(-10, 30);
+        ctrChange = random.Next(-5, 15);
+        roasChange = random.Next(-20, 25);
+        cpaChange = random.Next(-25, 20);
+
+        await Task.CompletedTask;
+    }
+
+    private string FormatNumber(double number)
+    {
+        if (number >= 1_000_000)
+            return $"{number / 1_000_000:N1}M";
+        if (number >= 1_000)
+            return $"{number / 1_000:N1}K";
+        return number.ToString("N0");
+    }
+}

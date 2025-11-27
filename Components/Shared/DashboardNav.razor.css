@@ -1,0 +1,114 @@
+.dashboard-nav {
+    display: flex;
+    flex-direction: column;
+    padding: 1rem 0;
+    margin-bottom: 1.5rem;
+    border-bottom: 1px solid rgba(157, 78, 221, 0.3);
+}
+
+.nav-header {
+    padding: 0 1rem 1rem;
+}
+
+.nav-title {
+    font-size: 1.25rem;
+    font-weight: 700;
+    margin: 0;
+    background: linear-gradient(135deg, #9d4edd 0%, #00f0ff 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    letter-spacing: 0.5px;
+}
+
+.nav-links {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+}
+
+.nav-link {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.75rem 1rem;
+    color: #a0a0a0;
+    text-decoration: none;
+    border-radius: 0.5rem;
+    transition: all 0.3s ease;
+    position: relative;
+    overflow: hidden;
+}
+
+.nav-link::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    width: 3px;
+    background: linear-gradient(180deg, #9d4edd 0%, #00f0ff 100%);
+    opacity: 0;
+    transition: opacity 0.3s ease;
+}
+
+.nav-link:hover {
+    background: rgba(139, 92, 246, 0.1);
+    color: #e0e0e0;
+}
+
+.nav-link:hover::before {
+    opacity: 0.6;
+}
+
+.nav-link.active {
+    background: linear-gradient(90deg, rgba(157, 78, 221, 0.15) 0%, rgba(0, 240, 255, 0.05) 100%);
+    color: #ffffff;
+    font-weight: 600;
+}
+
+.nav-link.active::before {
+    opacity: 1;
+}
+
+.nav-icon {
+    font-size: 1.25rem;
+    flex-shrink: 0;
+    width: 1.5rem;
+    text-align: center;
+}
+
+.nav-text {
+    font-size: 0.95rem;
+    letter-spacing: 0.3px;
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+    .dashboard-nav {
+        flex-direction: row;
+        overflow-x: auto;
+        border-bottom: none;
+        border-right: 1px solid rgba(157, 78, 221, 0.3);
+    }
+
+    .nav-header {
+        display: none;
+    }
+
+    .nav-links {
+        flex-direction: row;
+        padding: 0.5rem;
+    }
+
+    .nav-link {
+        flex-direction: column;
+        gap: 0.25rem;
+        padding: 0.5rem 1rem;
+        white-space: nowrap;
+    }
+
+    .nav-text {
+        font-size: 0.75rem;
+    }
+}

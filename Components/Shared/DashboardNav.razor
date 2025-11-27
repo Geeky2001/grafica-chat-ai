@@ -1,0 +1,59 @@
+@inject NavigationManager NavigationManager
+
+<nav class="dashboard-nav">
+    <div class="nav-header">
+        <h2 class="nav-title">📊 Dashboard</h2>
+    </div>
+    <div class="nav-links">
+        <a href="/" class="nav-link @(IsActive("/") ? "active" : "")">
+            <span class="nav-icon">💬</span>
+            <span class="nav-text">Chat AI</span>
+        </a>
+        <a href="/dashboard/overview" class="nav-link @(IsActive("/dashboard/overview") ? "active" : "")">
+            <span class="nav-icon">📈</span>
+            <span class="nav-text">Overview</span>
+        </a>
+        <a href="/dashboard/performance" class="nav-link @(IsActive("/dashboard/performance") ? "active" : "")">
+            <span class="nav-icon">⏱️</span>
+            <span class="nav-text">Performance</span>
+        </a>
+        <a href="/dashboard/demographics" class="nav-link @(IsActive("/dashboard/demographics") ? "active" : "")">
+            <span class="nav-icon">👥</span>
+            <span class="nav-text">Demografia</span>
+        </a>
+        <a href="/dashboard/placements" class="nav-link @(IsActive("/dashboard/placements") ? "active" : "")">
+            <span class="nav-icon">📱</span>
+            <span class="nav-text">Placements</span>
+        </a>
+    </div>
+</nav>
+
+@code {
+    private string currentUrl = string.Empty;
+
+    protected override void OnInitialized()
+    {
+        currentUrl = NavigationManager.ToBaseRelativePath(NavigationManager.Uri);
+        NavigationManager.LocationChanged += OnLocationChanged;
+    }
+
+    private void OnLocationChanged(object? sender, Microsoft.AspNetCore.Components.Routing.LocationChangedEventArgs e)
+    {
+        currentUrl = NavigationManager.ToBaseRelativePath(e.Location);
+        StateHasChanged();
+    }
+
+    private bool IsActive(string path)
+    {
+        if (path == "/")
+        {
+            return currentUrl == "" || currentUrl == "/";
+        }
+        return currentUrl.StartsWith(path.TrimStart('/'));
+    }
+
+    public void Dispose()
+    {
+        NavigationManager.LocationChanged -= OnLocationChanged;
+    }
+}

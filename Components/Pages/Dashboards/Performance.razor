@@ -1,0 +1,531 @@
+@page "/dashboard/performance"
+@using GraficaChat.Services.Meta
+@using GraficaChat.Services
+@inject MetaInsightsService InsightsService
+@inject PythonRunner PythonRunner
+@inject ILogger<Performance> Logger
+
+<div class="dashboard-container">
+    <div class="dashboard-header">
+        <h1 class="dashboard-title">📈 Performance Temporale</h1>
+        <div class="dashboard-controls">
+            <select @bind="selectedPeriod" @bind:after="LoadDataAsync" class="period-selector">
+                <option value="7">Ultimi 7 giorni</option>
+                <option value="14">Ultimi 14 giorni</option>
+                <option value="30">Ultimi 30 giorni</option>
+                <option value="60">Ultimi 60 giorni</option>
+                <option value="90">Ultimi 90 giorni</option>
+            </select>
+            <select @bind="timeIncrement" @bind:after="LoadDataAsync" class="period-selector">
+                <option value="1">Giornaliero</option>
+                <option value="7">Settimanale</option>
+            </select>
+            <button @onclick="RefreshDataAsync" class="refresh-btn" disabled="@isLoading">
+                @if (isLoading)
+                {
+                    <span class="loading-spinner"></span>
+                }
+                else
+                {
+                    <span>🔄</span>
+                }
+                Aggiorna
+            </button>
+        </div>
+    </div>
+
+    @if (isLoading && !hasData)
+    {
+        <div class="loading-state">
+            <div class="loading-spinner-large"></div>
+            <p>Caricamento dati e generazione grafici...</p>
+        </div>
+    }
+    else if (errorMessage != null)
+    {
+        <div class="error-state">
+            <div class="error-icon">⚠️</div>
+            <h3>Errore nel caricamento dei dati</h3>
+            <p>@errorMessage</p>
+            <button @onclick="RefreshDataAsync" class="retry-btn">Riprova</button>
+        </div>
+    }
+    else
+    {
+        <!-- Charts Grid -->
+        <div class="charts-grid">
+            <!-- Spend Trend -->
+            <div class="chart-card">
+                <h3 class="chart-title">💰 Trend Spesa</h3>
+                @if (spendChartUrl != null)
+                {
+                    <div class="chart-image-container">
+                        <img src="@spendChartUrl" alt="Spend Trend" class="chart-image" />
+                    </div>
+                }
+                else
+                {
+                    <div class="chart-loading">
+                        <div class="loading-spinner-large"></div>
+                        <p>Generazione grafico...</p>
+                    </div>
+                }
+            </div>
+
+            <!-- Impressions & Clicks -->
+            <div class="chart-card">
+                <h3 class="chart-title">👁️ Impressioni & Click</h3>
+                @if (impressionsClicksChartUrl != null)
+                {
+                    <div class="chart-image-container">
+                        <img src="@impressionsClicksChartUrl" alt="Impressions & Clicks" class="chart-image" />
+                    </div>
+                }
+                else
+                {
+                    <div class="chart-loading">
+                        <div class="loading-spinner-large"></div>
+                        <p>Generazione grafico...</p>
+                    </div>
+                }
+            </div>
+
+            <!-- CTR Trend -->
+            <div class="chart-card">
+                <h3 class="chart-title">📊 CTR nel Tempo</h3>
+                @if (ctrChartUrl != null)
+                {
+                    <div class="chart-image-container">
+                        <img src="@ctrChartUrl" alt="CTR Trend" class="chart-image" />
+                    </div>
+                }
+                else
+                {
+                    <div class="chart-loading">
+                        <div class="loading-spinner-large"></div>
+                        <p>Generazione grafico...</p>
+                    </div>
+                }
+            </div>
+
+            <!-- Purchases & ROAS -->
+            <div class="chart-card">
+                <h3 class="chart-title">🛒 Acquisti & ROAS</h3>
+                @if (purchasesRoasChartUrl != null)
+                {
+                    <div class="chart-image-container">
+                        <img src="@purchasesRoasChartUrl" alt="Purchases & ROAS" class="chart-image" />
+                    </div>
+                }
+                else
+                {
+                    <div class="chart-loading">
+                        <div class="loading-spinner-large"></div>
+                        <p>Generazione grafico...</p>
+                    </div>
+                }
+            </div>
+
+            <!-- CPA & CPC Trend -->
+            <div class="chart-card">
+                <h3 class="chart-title">💎 CPA & CPC</h3>
+                @if (cpaCpcChartUrl != null)
+                {
+                    <div class="chart-image-container">
+                        <img src="@cpaCpcChartUrl" alt="CPA & CPC" class="chart-image" />
+                    </div>
+                }
+                else
+                {
+                    <div class="chart-loading">
+                        <div class="loading-spinner-large"></div>
+                        <p>Generazione grafico...</p>
+                    </div>
+                }
+            </div>
+
+            <!-- Reach & Frequency -->
+            <div class="chart-card">
+                <h3 class="chart-title">🌐 Reach & Frequency</h3>
+                @if (reachFrequencyChartUrl != null)
+                {
+                    <div class="chart-image-container">
+                        <img src="@reachFrequencyChartUrl" alt="Reach & Frequency" class="chart-image" />
+                    </div>
+                }
+                else
+                {
+                    <div class="chart-loading">
+                        <div class="loading-spinner-large"></div>
+                        <p>Generazione grafico...</p>
+                    </div>
+                }
+            </div>
+        </div>
+
+        <!-- Summary Table -->
+        <div class="summary-section">
+            <h2 class="section-title">📋 Riepilogo Performance</h2>
+            <div class="summary-grid">
+                <div class="summary-card">
+                    <div class="summary-label">Spesa Totale</div>
+                    <div class="summary-value">€@totalSpend.ToString("N2")</div>
+                </div>
+                <div class="summary-card">
+                    <div class="summary-label">Impressioni Totali</div>
+                    <div class="summary-value">@FormatNumber(totalImpressions)</div>
+                </div>
+                <div class="summary-card">
+                    <div class="summary-label">Click Totali</div>
+                    <div class="summary-value">@FormatNumber(totalClicks)</div>
+                </div>
+                <div class="summary-card">
+                    <div class="summary-label">CTR Medio</div>
+                    <div class="summary-value">@averageCtr.ToString("N2")%</div>
+                </div>
+                <div class="summary-card">
+                    <div class="summary-label">Acquisti Totali</div>
+                    <div class="summary-value">@totalPurchases.ToString("N0")</div>
+                </div>
+                <div class="summary-card">
+                    <div class="summary-label">ROAS Medio</div>
+                    <div class="summary-value">@averageRoas.ToString("N2")x</div>
+                </div>
+            </div>
+        </div>
+    }
+</div>
+
+@code {
+    private List<TimeSeriesDataPoint> timeSeriesData = new();
+    private bool isLoading = true;
+    private bool hasData = false;
+    private string? errorMessage = null;
+    private int selectedPeriod = 30;
+    private string timeIncrement = "1";
+
+    // Chart URLs
+    private string? spendChartUrl;
+    private string? impressionsClicksChartUrl;
+    private string? ctrChartUrl;
+    private string? purchasesRoasChartUrl;
+    private string? cpaCpcChartUrl;
+    private string? reachFrequencyChartUrl;
+
+    // Summary metrics
+    private double totalSpend;
+    private double totalImpressions;
+    private double totalClicks;
+    private double totalPurchases;
+    private double averageCtr;
+    private double averageRoas;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadDataAsync();
+    }
+
+    private async Task LoadDataAsync()
+    {
+        try
+        {
+            isLoading = true;
+            errorMessage = null;
+            StateHasChanged();
+
+            var endDate = DateTime.UtcNow.Date;
+            var startDate = endDate.AddDays(-selectedPeriod);
+
+            timeSeriesData = await InsightsService.GetTimeSeriesDataAsync(
+                startDate,
+                endDate,
+                timeIncrement);
+
+            if (timeSeriesData.Any())
+            {
+                hasData = true;
+                CalculateSummaryMetrics();
+                await GenerateChartsAsync();
+            }
+            else
+            {
+                errorMessage = "Nessun dato disponibile per il periodo selezionato";
+            }
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Error loading performance data");
+            errorMessage = ex.Message;
+        }
+        finally
+        {
+            isLoading = false;
+            StateHasChanged();
+        }
+    }
+
+    private async Task RefreshDataAsync()
+    {
+        try
+        {
+            isLoading = true;
+            StateHasChanged();
+
+            var endDate = DateTime.UtcNow.Date;
+            var startDate = endDate.AddDays(-selectedPeriod);
+
+            timeSeriesData = await InsightsService.GetTimeSeriesDataAsync(
+                startDate,
+                endDate,
+                timeIncrement,
+                null,
+                forceRefresh: true);
+
+            if (timeSeriesData.Any())
+            {
+                hasData = true;
+                CalculateSummaryMetrics();
+                await GenerateChartsAsync();
+            }
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Error refreshing performance data");
+            errorMessage = ex.Message;
+        }
+        finally
+        {
+            isLoading = false;
+            StateHasChanged();
+        }
+    }
+
+    private void CalculateSummaryMetrics()
+    {
+        totalSpend = timeSeriesData.Sum(d => d.Spend);
+        totalImpressions = timeSeriesData.Sum(d => d.Impressions);
+        totalClicks = timeSeriesData.Sum(d => d.Clicks);
+        totalPurchases = timeSeriesData.Sum(d => d.Purchases);
+        averageCtr = timeSeriesData.Any() ? timeSeriesData.Average(d => d.Ctr) : 0;
+        averageRoas = timeSeriesData.Any() ? timeSeriesData.Average(d => d.Roas) : 0;
+    }
+
+    private async Task GenerateChartsAsync()
+    {
+        try
+        {
+            // Prepare data
+            var dates = string.Join(", ", timeSeriesData.Select(d => $"'{d.Date}'"));
+            var spendValues = string.Join(", ", timeSeriesData.Select(d => d.Spend.ToString("F2")));
+            var impressions = string.Join(", ", timeSeriesData.Select(d => d.Impressions.ToString("F0")));
+            var clicks = string.Join(", ", timeSeriesData.Select(d => d.Clicks.ToString("F0")));
+            var ctrValues = string.Join(", ", timeSeriesData.Select(d => d.Ctr.ToString("F2")));
+            var purchases = string.Join(", ", timeSeriesData.Select(d => d.Purchases.ToString("F0")));
+            var roasValues = string.Join(", ", timeSeriesData.Select(d => d.Roas.ToString("F2")));
+            var cpaValues = string.Join(", ", timeSeriesData.Select(d => d.Cpa.ToString("F2")));
+            var cpcValues = string.Join(", ", timeSeriesData.Select(d => d.Cpc.ToString("F2")));
+            var reach = string.Join(", ", timeSeriesData.Select(d => d.Reach.ToString("F0")));
+
+            // Generate all charts in parallel
+            var tasks = new List<Task>
+            {
+                GenerateSpendChartAsync(dates, spendValues),
+                GenerateImpressionsClicksChartAsync(dates, impressions, clicks),
+                GenerateCtrChartAsync(dates, ctrValues),
+                GeneratePurchasesRoasChartAsync(dates, purchases, roasValues),
+                GenerateCpaCpcChartAsync(dates, cpaValues, cpcValues),
+                GenerateReachFrequencyChartAsync(dates, reach)
+            };
+
+            await Task.WhenAll(tasks);
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Error generating charts");
+        }
+    }
+
+    private async Task GenerateSpendChartAsync(string dates, string values)
+    {
+        var pythonCode = $@"
+import matplotlib.pyplot as plt
+import numpy as np
+
+dates = [{dates}]
+values = [{values}]
+
+fig, ax = plt.subplots(figsize=(10, 5))
+ax.fill_between(range(len(dates)), values, alpha=0.3, color='#9d4edd')
+ax.plot(dates, values, marker='o', linewidth=2.5, markersize=6, color='#9d4edd')
+ax.set_xlabel('Data', fontsize=12, color='#e0e0e0')
+ax.set_ylabel('Spesa (€)', fontsize=12, color='#e0e0e0')
+ax.set_title('Trend Spesa nel Tempo', fontsize=14, fontweight='bold', color='#ffffff', pad=20)
+ax.grid(True, alpha=0.2, linestyle='--')
+plt.xticks(rotation=45, ha='right')
+plt.tight_layout()
+plt.show()
+";
+
+        var result = await PythonRunner.RunAsync(pythonCode);
+        spendChartUrl = result.ImageUrls.FirstOrDefault();
+        StateHasChanged();
+    }
+
+    private async Task GenerateImpressionsClicksChartAsync(string dates, string impressions, string clicks)
+    {
+        var pythonCode = $@"
+import matplotlib.pyplot as plt
+import numpy as np
+
+dates = [{dates}]
+impressions = [{impressions}]
+clicks = [{clicks}]
+
+fig, ax1 = plt.subplots(figsize=(10, 5))
+
+ax1.set_xlabel('Data', fontsize=12, color='#e0e0e0')
+ax1.set_ylabel('Impressioni', fontsize=12, color='#00f0ff')
+ax1.plot(dates, impressions, marker='o', linewidth=2.5, markersize=6, color='#00f0ff', label='Impressioni')
+ax1.tick_params(axis='y', labelcolor='#00f0ff')
+
+ax2 = ax1.twinx()
+ax2.set_ylabel('Click', fontsize=12, color='#9d4edd')
+ax2.plot(dates, clicks, marker='s', linewidth=2.5, markersize=6, color='#9d4edd', label='Click')
+ax2.tick_params(axis='y', labelcolor='#9d4edd')
+
+ax1.set_title('Impressioni & Click nel Tempo', fontsize=14, fontweight='bold', color='#ffffff', pad=20)
+ax1.grid(True, alpha=0.2, linestyle='--')
+plt.xticks(rotation=45, ha='right')
+fig.tight_layout()
+plt.show()
+";
+
+        var result = await PythonRunner.RunAsync(pythonCode);
+        impressionsClicksChartUrl = result.ImageUrls.FirstOrDefault();
+        StateHasChanged();
+    }
+
+    private async Task GenerateCtrChartAsync(string dates, string values)
+    {
+        var pythonCode = $@"
+import matplotlib.pyplot as plt
+import numpy as np
+
+dates = [{dates}]
+values = [{values}]
+
+fig, ax = plt.subplots(figsize=(10, 5))
+ax.fill_between(range(len(dates)), values, alpha=0.3, color='#00f0ff')
+ax.plot(dates, values, marker='o', linewidth=2.5, markersize=6, color='#00f0ff')
+ax.set_xlabel('Data', fontsize=12, color='#e0e0e0')
+ax.set_ylabel('CTR (%)', fontsize=12, color='#e0e0e0')
+ax.set_title('CTR (Click-Through Rate) nel Tempo', fontsize=14, fontweight='bold', color='#ffffff', pad=20)
+ax.grid(True, alpha=0.2, linestyle='--')
+plt.xticks(rotation=45, ha='right')
+plt.tight_layout()
+plt.show()
+";
+
+        var result = await PythonRunner.RunAsync(pythonCode);
+        ctrChartUrl = result.ImageUrls.FirstOrDefault();
+        StateHasChanged();
+    }
+
+    private async Task GeneratePurchasesRoasChartAsync(string dates, string purchases, string roas)
+    {
+        var pythonCode = $@"
+import matplotlib.pyplot as plt
+import numpy as np
+
+dates = [{dates}]
+purchases = [{purchases}]
+roas = [{roas}]
+
+fig, ax1 = plt.subplots(figsize=(10, 5))
+
+ax1.set_xlabel('Data', fontsize=12, color='#e0e0e0')
+ax1.set_ylabel('Acquisti', fontsize=12, color='#4ade80')
+ax1.bar(range(len(dates)), purchases, alpha=0.6, color='#4ade80', label='Acquisti')
+ax1.tick_params(axis='y', labelcolor='#4ade80')
+
+ax2 = ax1.twinx()
+ax2.set_ylabel('ROAS', fontsize=12, color='#9d4edd')
+ax2.plot(dates, roas, marker='o', linewidth=2.5, markersize=6, color='#9d4edd', label='ROAS')
+ax2.tick_params(axis='y', labelcolor='#9d4edd')
+
+ax1.set_title('Acquisti & ROAS nel Tempo', fontsize=14, fontweight='bold', color='#ffffff', pad=20)
+ax1.grid(True, alpha=0.2, linestyle='--')
+plt.xticks(range(len(dates)), dates, rotation=45, ha='right')
+fig.tight_layout()
+plt.show()
+";
+
+        var result = await PythonRunner.RunAsync(pythonCode);
+        purchasesRoasChartUrl = result.ImageUrls.FirstOrDefault();
+        StateHasChanged();
+    }
+
+    private async Task GenerateCpaCpcChartAsync(string dates, string cpa, string cpc)
+    {
+        var pythonCode = $@"
+import matplotlib.pyplot as plt
+import numpy as np
+
+dates = [{dates}]
+cpa = [{cpa}]
+cpc = [{cpc}]
+
+fig, ax = plt.subplots(figsize=(10, 5))
+
+ax.plot(dates, cpa, marker='o', linewidth=2.5, markersize=6, color='#fbbf24', label='CPA (€)')
+ax.plot(dates, cpc, marker='s', linewidth=2.5, markersize=6, color='#9d4edd', label='CPC (€)')
+ax.set_xlabel('Data', fontsize=12, color='#e0e0e0')
+ax.set_ylabel('Costo (€)', fontsize=12, color='#e0e0e0')
+ax.set_title('CPA & CPC nel Tempo', fontsize=14, fontweight='bold', color='#ffffff', pad=20)
+ax.legend(loc='upper right', framealpha=0.9)
+ax.grid(True, alpha=0.2, linestyle='--')
+plt.xticks(rotation=45, ha='right')
+plt.tight_layout()
+plt.show()
+";
+
+        var result = await PythonRunner.RunAsync(pythonCode);
+        cpaCpcChartUrl = result.ImageUrls.FirstOrDefault();
+        StateHasChanged();
+    }
+
+    private async Task GenerateReachFrequencyChartAsync(string dates, string reach)
+    {
+        var pythonCode = $@"
+import matplotlib.pyplot as plt
+import numpy as np
+
+dates = [{dates}]
+reach = [{reach}]
+
+fig, ax = plt.subplots(figsize=(10, 5))
+ax.fill_between(range(len(dates)), reach, alpha=0.3, color='#8b5cf6')
+ax.plot(dates, reach, marker='o', linewidth=2.5, markersize=6, color='#8b5cf6')
+ax.set_xlabel('Data', fontsize=12, color='#e0e0e0')
+ax.set_ylabel('Reach', fontsize=12, color='#e0e0e0')
+ax.set_title('Reach nel Tempo', fontsize=14, fontweight='bold', color='#ffffff', pad=20)
+ax.grid(True, alpha=0.2, linestyle='--')
+plt.xticks(rotation=45, ha='right')
+plt.tight_layout()
+plt.show()
+";
+
+        var result = await PythonRunner.RunAsync(pythonCode);
+        reachFrequencyChartUrl = result.ImageUrls.FirstOrDefault();
+        StateHasChanged();
+    }
+
+    private string FormatNumber(double number)
+    {
+        if (number >= 1_000_000)
+            return $"{number / 1_000_000:N1}M";
+        if (number >= 1_000)
+            return $"{number / 1_000:N1}K";
+        return number.ToString("N0");
+    }
+}
