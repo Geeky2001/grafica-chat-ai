@@ -7,7 +7,13 @@
 
 <div class="dashboard-container">
     <div class="dashboard-header">
-        <h1 class="dashboard-title">📈 Performance Temporale</h1>
+        <h1 class="dashboard-title">
+            <svg width="32" height="32" viewBox="0 0 24 24" fill="none" class="title-icon">
+                <path d="M3 3v18h18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+                <path d="M7 16l4-4 3 3 6-8" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+            Performance Temporale
+        </h1>
         <div class="dashboard-controls">
             <select @bind="selectedPeriod" @bind:after="LoadDataAsync" class="period-selector">
                 <option value="7">Ultimi 7 giorni</option>

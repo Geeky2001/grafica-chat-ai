@@ -584,19 +584,55 @@ html, body {
 
 .sidebar-action{
   display:inline-flex; align-items:center; gap:8px;
-  padding:8px 12px; border-radius:12px;
-  background: linear-gradient(135deg,#9d4edd,#c77dff,#00f0ff);
-  background-size: 200% 200%;
-  border:1px solid rgba(157,78,221,.4);
+  padding:10px 14px; border-radius:12px;
+  background: linear-gradient(135deg, rgba(157,78,221,0.85), rgba(123,44,191,0.9));
+  border:1px solid rgba(157,78,221,.5);
   color:#fff; cursor:pointer;
-  font-weight:600; font-size:.92rem;
+  font-weight:700; font-size:.92rem;
   transition:all .3s ease;
-  box-shadow: 0 4px 15px rgba(157,78,221,.3), inset 0 0 15px rgba(255,255,255,0.1);
-  animation: gradientShift 3s ease infinite;
+  box-shadow: 0 4px 20px rgba(157,78,221,.4), 0 0 30px rgba(157,78,221,0.2), inset 0 0 20px rgba(255,255,255,0.12);
+  position: relative;
+  overflow: hidden;
+  text-shadow: 0 1px 3px rgba(0,0,0,0.3);
 }
+
+.sidebar-action::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: -100%;
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(90deg, transparent, rgba(255,255,255,0.15), transparent);
+  transition: left 0.5s ease;
+}
+
+.sidebar-action:hover::before {
+  left: 100%;
+}
+
 .sidebar-action:hover{
-  transform:translateY(-2px) scale(1.02);
-  box-shadow: 0 8px 25px rgba(157,78,221,.5), 0 0 30px rgba(0,240,255,0.3), inset 0 0 20px rgba(255,255,255,0.15);
+  transform:translateY(-2px) scale(1.03);
+  background: linear-gradient(135deg, rgba(199,125,255,0.9), rgba(157,78,221,0.95));
+  box-shadow: 0 8px 30px rgba(157,78,221,.6), 0 0 40px rgba(199,125,255,0.4), inset 0 0 25px rgba(255,255,255,0.18);
+  border-color: rgba(199,125,255,.7);
+}
+
+.sidebar-action.active {
+  background: linear-gradient(135deg, rgba(248,113,113,0.85), rgba(239,68,68,0.9));
+  border-color: rgba(248,113,113,.6);
+  box-shadow: 0 4px 20px rgba(248,113,113,.4), 0 0 30px rgba(248,113,113,0.3), inset 0 0 20px rgba(255,255,255,0.15);
+}
+
+.sidebar-action.active:hover {
+  background: linear-gradient(135deg, rgba(252,165,165,0.9), rgba(248,113,113,0.95));
+  box-shadow: 0 8px 30px rgba(248,113,113,.6), 0 0 40px rgba(252,165,165,0.4), inset 0 0 25px rgba(255,255,255,0.2);
+  border-color: rgba(252,165,165,.7);
+}
+
+.sidebar-action-text {
+  font-weight: 700;
+  letter-spacing: 0.3px;
 }
 
 /* === Campaign cards futuristic === */
@@ -1597,4 +1633,216 @@ html, body {
     .assistant-message li {
         margin: 4px 0;
     }
+
+/* === Navigation Dropdown Styles === */
+.dashboard-nav {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.nav-header {
+    margin-bottom: 8px;
+}
+
+.nav-title {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 1.1rem;
+    font-weight: 700;
+    color: rgba(232,227,255,0.95);
+    margin: 0;
+}
+
+.nav-dropdown {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.nav-dropdown-trigger {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 12px;
+    background: linear-gradient(135deg, rgba(157,78,221,0.08), rgba(10,5,20,0.6));
+    border: 1px solid rgba(157,78,221,0.25);
+    border-radius: 12px;
+    color: rgba(232,227,255,0.95);
+    font-weight: 600;
+    font-size: 0.95rem;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    position: relative;
+    overflow: hidden;
+    width: 100%;
+    text-align: left;
+}
+
+.nav-dropdown-trigger::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    width: 3px;
+    background: linear-gradient(180deg, rgba(157,78,221,0), rgba(199,125,255,0.8), rgba(0,240,255,0.6), rgba(199,125,255,0.8), rgba(157,78,221,0));
+    opacity: 0;
+    transition: opacity 0.3s ease;
+}
+
+.nav-dropdown-trigger:hover {
+    background: linear-gradient(135deg, rgba(157,78,221,0.15), rgba(10,0,21,0.7));
+    border-color: rgba(199,125,255,0.4);
+    box-shadow: 0 4px 20px rgba(157,78,221,0.2), 0 0 30px rgba(157,78,221,0.1);
+    transform: translateX(2px);
+}
+
+.nav-dropdown-trigger:hover::before {
+    opacity: 1;
+}
+
+.nav-dropdown-icon {
+    margin-left: auto;
+    transition: transform 0.3s ease;
+    color: rgba(199,125,255,0.8);
+}
+
+.nav-dropdown.expanded .nav-dropdown-icon {
+    transform: rotate(180deg);
+}
+
+.nav-dropdown-content {
+    display: grid;
+    grid-template-rows: 0fr;
+    transition: grid-template-rows 0.3s ease;
+    overflow: hidden;
+}
+
+.nav-dropdown.expanded .nav-dropdown-content {
+    grid-template-rows: 1fr;
+}
+
+.nav-dropdown-content > div {
+    min-height: 0;
+}
+
+.nav-dropdown .nav-link {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 12px 10px 24px;
+    background: rgba(10,5,20,0.4);
+    border: 1px solid rgba(157,78,221,0.15);
+    border-radius: 10px;
+    color: rgba(232,227,255,0.85);
+    font-weight: 500;
+    font-size: 0.9rem;
+    text-decoration: none;
+    transition: all 0.3s ease;
+    margin: 4px 0;
+    position: relative;
+    overflow: hidden;
+}
+
+.nav-dropdown .nav-link::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    width: 3px;
+    background: linear-gradient(180deg, rgba(0,240,255,0), rgba(0,240,255,0.8), rgba(0,240,255,0));
+    opacity: 0;
+    transition: opacity 0.3s ease;
+}
+
+.nav-dropdown .nav-link:hover {
+    background: linear-gradient(135deg, rgba(157,78,221,0.12), rgba(10,0,21,0.6));
+    border-color: rgba(199,125,255,0.3);
+    color: rgba(232,227,255,1);
+    transform: translateX(4px);
+    box-shadow: 0 2px 15px rgba(157,78,221,0.15);
+}
+
+.nav-dropdown .nav-link:hover::before {
+    opacity: 1;
+}
+
+.nav-dropdown .nav-link.active {
+    background: linear-gradient(135deg, rgba(157,78,221,0.25), rgba(0,240,255,0.15));
+    border-color: rgba(199,125,255,0.5);
+    color: #fff;
+    box-shadow: 0 4px 20px rgba(157,78,221,0.3), 0 0 30px rgba(0,240,255,0.2);
+    font-weight: 600;
+}
+
+.nav-dropdown .nav-link.active::before {
+    opacity: 1;
+    background: linear-gradient(180deg, rgba(0,240,255,0), rgba(0,240,255,1), rgba(0,240,255,0));
+    box-shadow: 0 0 15px rgba(0,240,255,0.6);
+}
+
+.nav-icon {
+    flex-shrink: 0;
+    color: rgba(199,125,255,0.9);
+}
+
+.nav-link.active .nav-icon {
+    color: rgba(0,240,255,1);
+    filter: drop-shadow(0 0 8px rgba(0,240,255,0.6));
+}
+
+/* Info section in dropdown - for Analisi Campagne */
+.nav-info-section {
+    padding: 12px;
+    background: linear-gradient(135deg, rgba(157,78,221,0.08), rgba(10,0,21,0.5));
+    border: 1px solid rgba(157,78,221,0.2);
+    border-radius: 12px;
+    margin: 4px 0;
+}
+
+.nav-info-text {
+    margin: 0 0 12px 0;
+    font-size: 0.85rem;
+    color: rgba(232,227,255,0.75);
+    font-weight: 500;
+}
+
+.nav-feature-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 8px;
+    margin: 6px 0;
+    background: rgba(10,5,20,0.4);
+    border: 1px solid rgba(157,78,221,0.15);
+    border-radius: 10px;
+    color: rgba(232,227,255,0.9);
+    font-size: 0.88rem;
+    transition: all 0.3s ease;
+}
+
+.nav-feature-item:hover {
+    background: rgba(157,78,221,0.1);
+    border-color: rgba(199,125,255,0.25);
+    transform: translateX(2px);
+}
+
+.nav-feature-item .nav-icon {
+    flex-shrink: 0;
+    margin-top: 2px;
+}
+
+.nav-feature-item span {
+    line-height: 1.4;
+}
+
+.nav-action-btn {
+    width: 100%;
+    margin-top: 12px;
+    justify-content: center;
+    font-size: 0.9rem;
+}
 
