@@ -4,29 +4,46 @@
 <div class="sidebar-head">
   <div class="brand">GraficaChat</div>
 
-  <button type="button" class="sidebar-action" @onclick="ToggleCompare">
-    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-      <circle cx="11" cy="11" r="7" stroke="white" stroke-width="2" />
-      <path d="M20 20L16.65 16.65" stroke="white" stroke-width="2" stroke-linecap="round" />
-    </svg>
-    @((compareMode ? "Chiudi confronto" : "Confronta"))
-  </button>
+  <div class="tools-dropdown" @onfocusout="OnDropdownFocusOut" tabindex="-1">
+    <button type="button" class="sidebar-action" @onclick="ToggleDropdown">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+        <circle cx="5" cy="12" r="2" fill="white"/>
+        <circle cx="12" cy="12" r="2" fill="white"/>
+        <circle cx="19" cy="12" r="2" fill="white"/>
+      </svg>
+      Strumenti
+    </button>
+
+    @if (showDropdown)
+    {
+      <div class="tools-menu">
+        <button type="button" class="tool-item" @onclick="OpenPickerAndCloseDropdown">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <rect x="3" y="3" width="7" height="7" stroke="currentColor" stroke-width="2"/>
+            <rect x="14" y="3" width="7" height="7" stroke="currentColor" stroke-width="2"/>
+            <rect x="3" y="14" width="7" height="7" stroke="currentColor" stroke-width="2"/>
+            <rect x="14" y="14" width="7" height="7" stroke="currentColor" stroke-width="2"/>
+          </svg>
+          Seleziona campagne
+        </button>
+        <button type="button" class="tool-item" @onclick="ToggleCompareAndCloseDropdown">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <circle cx="11" cy="11" r="7" stroke="currentColor" stroke-width="2" />
+            <path d="M20 20L16.65 16.65" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+          </svg>
+          @((compareMode ? "Chiudi confronto" : "Confronta campagne"))
+        </button>
+      </div>
+    }
+  </div>
 </div>
 
 @if (!compareMode)
 {
-  @* =================== VISTA LISTA: pulsante selezione + card =================== *@
+  @* =================== VISTA LISTA: card campagne =================== *@
   <div class="card sidebar-content-card" style="margin-top:10px; flex: 1; min-height: 0; display: flex; flex-direction: column;">
     <div class="card-body" style="flex: 1; min-height: 0; display: flex; flex-direction: column;">
       <div class="campaigns-list-title" style="margin-bottom:10px">Tutte le campagne</div>
-
-      <!-- Solo il pulsante: la ricerca è dentro al pannello -->
-      <div class="campaign-controls">
-        <button type="button" class="btn btn-ghost" @onclick="OpenPicker"
-                title="Seleziona quali campagne vedere">
-          Seleziona campagne… (@SelectedIds.Count)
-        </button>
-      </div>
 
       <!-- Card campagne selezionate con scroll -->
       <div class="campaigns campaigns-scroll" style="flex: 1; min-height: 0;">
@@ -192,6 +209,7 @@ else
 
 @code {
   private bool compareMode = false;
+  private bool showDropdown = false;
 
   /* ===== Modello dati ===== */
   public record Campaign(string Id, string Name, int MonthIndex, string Status,
@@ -302,4 +320,25 @@ else
     => CultureInfo.GetCultureInfo("it-IT").DateTimeFormat.GetMonthName(i);
 
   private void ToggleCompare() => compareMode = !compareMode;
+
+  /* ===== Gestione dropdown strumenti ===== */
+  private void ToggleDropdown() => showDropdown = !showDropdown;
+
+  private void OnDropdownFocusOut()
+  {
+    // Chiudi il dropdown quando perde il focus
+    showDropdown = false;
+  }
+
+  private void OpenPickerAndCloseDropdown()
+  {
+    showDropdown = false;
+    OpenPicker();
+  }
+
+  private void ToggleCompareAndCloseDropdown()
+  {
+    showDropdown = false;
+    ToggleCompare();
+  }
 }

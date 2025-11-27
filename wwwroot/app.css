@@ -599,6 +599,59 @@ html, body {
   box-shadow: 0 8px 25px rgba(157,78,221,.5), 0 0 30px rgba(0,240,255,0.3), inset 0 0 20px rgba(255,255,255,0.15);
 }
 
+/* === Tools Dropdown === */
+.tools-dropdown{
+  position: relative;
+  display: inline-block;
+}
+
+.tools-menu{
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  min-width: 220px;
+  background: rgba(20, 15, 35, 0.98);
+  border: 1px solid rgba(157,78,221,.4);
+  border-radius: 12px;
+  padding: 8px;
+  box-shadow: 0 8px 32px rgba(0,0,0,.5), 0 0 20px rgba(157,78,221,.3);
+  backdrop-filter: blur(10px);
+  z-index: 1000;
+  animation: fadeIn 0.2s ease;
+}
+
+.tool-item{
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 12px 14px;
+  border: none;
+  background: transparent;
+  color: rgba(255,255,255,0.85);
+  font-size: .92rem;
+  font-weight: 500;
+  text-align: left;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: all .2s ease;
+}
+
+.tool-item:hover{
+  background: linear-gradient(135deg, rgba(157,78,221,0.2), rgba(0,240,255,0.1));
+  color: white;
+  transform: translateX(4px);
+}
+
+.tool-item svg{
+  flex-shrink: 0;
+  opacity: 0.8;
+}
+
+.tool-item:hover svg{
+  opacity: 1;
+}
+
 /* === Campaign cards futuristic === */
 .campaigns{ display:flex; flex-direction:column; gap:12px; }
 
