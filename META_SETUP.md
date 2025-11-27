@@ -135,13 +135,31 @@ Naviga su `https://localhost:5001` e usa il menu laterale per accedere alle dash
 ### Le dashboard mostrano grafici vuoti
 
 **Soluzione**:
-1. Verifica che Python sia installato e configurato correttamente
-2. Controlla il file `appsettings.Development.json` per la configurazione Python
-3. Assicurati che matplotlib e pandas siano installati:
+1. **Installa Python 3.8 o superiore** da [python.org](https://www.python.org/)
+2. **Installa le librerie necessarie**:
 
 ```bash
-pip install matplotlib pandas
+pip install matplotlib pandas numpy
 ```
+
+3. **Configurazione Automatica**: L'applicazione cerca automaticamente Python sul sistema
+4. **Configurazione Manuale** (opzionale): Se Python non viene rilevato, configura il percorso in `appsettings.json`:
+
+```json
+{
+  "Python": {
+    "Exe": "python",          // Windows: "python", "py", o percorso completo
+    "Args": "",               // Opzionale: "-3.12" se usi py launcher
+    "AutoDetect": true        // Abilita rilevamento automatico
+  }
+}
+```
+
+**Percorsi Python comuni**:
+- Windows: `python`, `py`, `C:\Python312\python.exe`
+- Linux/Mac: `python3`, `/usr/bin/python3`
+
+L'applicazione proverà automaticamente questi percorsi se AutoDetect è abilitato.
 
 ## 📈 Metriche Supportate
 

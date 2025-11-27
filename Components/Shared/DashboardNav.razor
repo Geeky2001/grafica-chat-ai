@@ -2,34 +2,76 @@
 
 <nav class="dashboard-nav">
     <div class="nav-header">
-        <h2 class="nav-title">📊 Dashboard</h2>
+        <h2 class="nav-title">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="display: inline-block; vertical-align: middle; margin-right: 6px;">
+                <rect x="3" y="3" width="7" height="7"></rect>
+                <rect x="14" y="3" width="7" height="7"></rect>
+                <rect x="14" y="14" width="7" height="7"></rect>
+                <rect x="3" y="14" width="7" height="7"></rect>
+            </svg>
+            Dashboard
+        </h2>
     </div>
-    <div class="nav-links">
-        <a href="/" class="nav-link @(IsActive("/") ? "active" : "")">
-            <span class="nav-icon">💬</span>
-            <span class="nav-text">Chat AI</span>
-        </a>
-        <a href="/dashboard/overview" class="nav-link @(IsActive("/dashboard/overview") ? "active" : "")">
-            <span class="nav-icon">📈</span>
-            <span class="nav-text">Overview</span>
-        </a>
-        <a href="/dashboard/performance" class="nav-link @(IsActive("/dashboard/performance") ? "active" : "")">
-            <span class="nav-icon">⏱️</span>
-            <span class="nav-text">Performance</span>
-        </a>
-        <a href="/dashboard/demographics" class="nav-link @(IsActive("/dashboard/demographics") ? "active" : "")">
-            <span class="nav-icon">👥</span>
-            <span class="nav-text">Demografia</span>
-        </a>
-        <a href="/dashboard/placements" class="nav-link @(IsActive("/dashboard/placements") ? "active" : "")">
-            <span class="nav-icon">📱</span>
-            <span class="nav-text">Placements</span>
-        </a>
+
+    <!-- Dropdown Menu -->
+    <div class="nav-dropdown">
+        <button @onclick="ToggleDropdown" class="dropdown-toggle">
+            <span class="dropdown-icon">
+                @GetCurrentPageIcon()
+            </span>
+            <span class="dropdown-text">@GetCurrentPageName()</span>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="dropdown-arrow @(isDropdownOpen ? "open" : "")">
+                <polyline points="6 9 12 15 18 9"></polyline>
+            </svg>
+        </button>
+
+        @if (isDropdownOpen)
+        {
+            <div class="dropdown-menu">
+                <a href="/" class="dropdown-item @(IsActive("/") ? "active" : "")" @onclick="CloseDropdown">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+                    </svg>
+                    <span>Chat AI</span>
+                </a>
+                <a href="/dashboard/overview" class="dropdown-item @(IsActive("/dashboard/overview") ? "active" : "")" @onclick="CloseDropdown">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <polyline points="23 6 13.5 15.5 8.5 10.5 1 18"></polyline>
+                        <polyline points="17 6 23 6 23 12"></polyline>
+                    </svg>
+                    <span>Overview</span>
+                </a>
+                <a href="/dashboard/performance" class="dropdown-item @(IsActive("/dashboard/performance") ? "active" : "")" @onclick="CloseDropdown">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <circle cx="12" cy="12" r="10"></circle>
+                        <polyline points="12 6 12 12 16 14"></polyline>
+                    </svg>
+                    <span>Performance</span>
+                </a>
+                <a href="/dashboard/demographics" class="dropdown-item @(IsActive("/dashboard/demographics") ? "active" : "")" @onclick="CloseDropdown">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+                        <circle cx="9" cy="7" r="4"></circle>
+                        <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
+                        <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+                    </svg>
+                    <span>Demografia</span>
+                </a>
+                <a href="/dashboard/placements" class="dropdown-item @(IsActive("/dashboard/placements") ? "active" : "")" @onclick="CloseDropdown">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <rect x="5" y="2" width="14" height="20" rx="2" ry="2"></rect>
+                        <line x1="12" y1="18" x2="12.01" y2="18"></line>
+                    </svg>
+                    <span>Placements</span>
+                </a>
+            </div>
+        }
     </div>
 </nav>
 
 @code {
     private string currentUrl = string.Empty;
+    private bool isDropdownOpen = false;
 
     protected override void OnInitialized()
     {
@@ -40,6 +82,7 @@
     private void OnLocationChanged(object? sender, Microsoft.AspNetCore.Components.Routing.LocationChangedEventArgs e)
     {
         currentUrl = NavigationManager.ToBaseRelativePath(e.Location);
+        isDropdownOpen = false; // Close dropdown on navigation
         StateHasChanged();
     }
 
@@ -50,6 +93,62 @@
             return currentUrl == "" || currentUrl == "/";
         }
         return currentUrl.StartsWith(path.TrimStart('/'));
+    }
+
+    private void ToggleDropdown()
+    {
+        isDropdownOpen = !isDropdownOpen;
+    }
+
+    private void CloseDropdown()
+    {
+        isDropdownOpen = false;
+    }
+
+    private string GetCurrentPageName()
+    {
+        if (IsActive("/dashboard/overview")) return "Overview";
+        if (IsActive("/dashboard/performance")) return "Performance";
+        if (IsActive("/dashboard/demographics")) return "Demografia";
+        if (IsActive("/dashboard/placements")) return "Placements";
+        return "Chat AI";
+    }
+
+    private MarkupString GetCurrentPageIcon()
+    {
+        if (IsActive("/dashboard/overview"))
+        {
+            return (MarkupString)@"<svg width=""20"" height=""20"" viewBox=""0 0 24 24"" fill=""none"" stroke=""currentColor"" stroke-width=""2"">
+                <polyline points=""23 6 13.5 15.5 8.5 10.5 1 18""></polyline>
+                <polyline points=""17 6 23 6 23 12""></polyline>
+            </svg>";
+        }
+        if (IsActive("/dashboard/performance"))
+        {
+            return (MarkupString)@"<svg width=""20"" height=""20"" viewBox=""0 0 24 24"" fill=""none"" stroke=""currentColor"" stroke-width=""2"">
+                <circle cx=""12"" cy=""12"" r=""10""></circle>
+                <polyline points=""12 6 12 12 16 14""></polyline>
+            </svg>";
+        }
+        if (IsActive("/dashboard/demographics"))
+        {
+            return (MarkupString)@"<svg width=""20"" height=""20"" viewBox=""0 0 24 24"" fill=""none"" stroke=""currentColor"" stroke-width=""2"">
+                <path d=""M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2""></path>
+                <circle cx=""9"" cy=""7"" r=""4""></circle>
+                <path d=""M23 21v-2a4 4 0 0 0-3-3.87""></path>
+                <path d=""M16 3.13a4 4 0 0 1 0 7.75""></path>
+            </svg>";
+        }
+        if (IsActive("/dashboard/placements"))
+        {
+            return (MarkupString)@"<svg width=""20"" height=""20"" viewBox=""0 0 24 24"" fill=""none"" stroke=""currentColor"" stroke-width=""2"">
+                <rect x=""5"" y=""2"" width=""14"" height=""20"" rx=""2"" ry=""2""></rect>
+                <line x1=""12"" y1=""18"" x2=""12.01"" y2=""18""></line>
+            </svg>";
+        }
+        return (MarkupString)@"<svg width=""20"" height=""20"" viewBox=""0 0 24 24"" fill=""none"" stroke=""currentColor"" stroke-width=""2"">
+            <path d=""M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z""></path>
+        </svg>";
     }
 
     public void Dispose()
