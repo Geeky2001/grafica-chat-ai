@@ -40,7 +40,7 @@ public class PDFDirectorySource(string sourceDirectory) : IIngestionSource
             var version = MakeVersion(fullPath);
 
             var exists = existingById.TryGetValue(id, out var existing);
-            var existingVersion = exists ? existing.DocumentVersion : null;
+            var existingVersion = exists ? existing?.DocumentVersion : null;
 
             // Se non c’è o la versione è cambiata → nuovo/aggiornato
             if (!string.Equals(existingVersion, version, StringComparison.Ordinal))

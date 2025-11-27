@@ -2,27 +2,51 @@
 
 <nav class="dashboard-nav">
     <div class="nav-header">
-        <h2 class="nav-title">📊 Dashboard</h2>
+        <h2 class="nav-title">
+            <svg class="nav-title-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="3" y="3" width="7" height="7"></rect>
+                <rect x="14" y="3" width="7" height="7"></rect>
+                <rect x="14" y="14" width="7" height="7"></rect>
+                <rect x="3" y="14" width="7" height="7"></rect>
+            </svg>
+            Dashboard
+        </h2>
     </div>
     <div class="nav-links">
         <a href="/" class="nav-link @(IsActive("/") ? "active" : "")">
-            <span class="nav-icon">💬</span>
+            <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+            </svg>
             <span class="nav-text">Chat AI</span>
         </a>
         <a href="/dashboard/overview" class="nav-link @(IsActive("/dashboard/overview") ? "active" : "")">
-            <span class="nav-icon">📈</span>
+            <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="18" y1="20" x2="18" y2="10"></line>
+                <line x1="12" y1="20" x2="12" y2="4"></line>
+                <line x1="6" y1="20" x2="6" y2="14"></line>
+            </svg>
             <span class="nav-text">Overview</span>
         </a>
         <a href="/dashboard/performance" class="nav-link @(IsActive("/dashboard/performance") ? "active" : "")">
-            <span class="nav-icon">⏱️</span>
+            <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline>
+            </svg>
             <span class="nav-text">Performance</span>
         </a>
         <a href="/dashboard/demographics" class="nav-link @(IsActive("/dashboard/demographics") ? "active" : "")">
-            <span class="nav-icon">👥</span>
+            <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+                <circle cx="9" cy="7" r="4"></circle>
+                <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
+                <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+            </svg>
             <span class="nav-text">Demografia</span>
         </a>
         <a href="/dashboard/placements" class="nav-link @(IsActive("/dashboard/placements") ? "active" : "")">
-            <span class="nav-icon">📱</span>
+            <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="5" y="2" width="14" height="20" rx="2" ry="2"></rect>
+                <line x1="12" y1="18" x2="12.01" y2="18"></line>
+            </svg>
             <span class="nav-text">Placements</span>
         </a>
     </div>
