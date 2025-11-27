@@ -1,0 +1,593 @@
+@page "/dashboard/placements"
+@using GraficaChat.Services.Meta
+@using GraficaChat.Services
+@inject MetaInsightsService InsightsService
+@inject PythonRunner PythonRunner
+@inject ILogger<Placements> Logger
+
+<div class="dashboard-container">
+    <div class="dashboard-header">
+        <h1 class="dashboard-title">📱 Analisi Placement</h1>
+        <div class="dashboard-controls">
+            <select @bind="selectedPeriod" @bind:after="LoadDataAsync" class="period-selector">
+                <option value="7">Ultimi 7 giorni</option>
+                <option value="30">Ultimi 30 giorni</option>
+                <option value="60">Ultimi 60 giorni</option>
+                <option value="90">Ultimi 90 giorni</option>
+            </select>
+            <button @onclick="RefreshDataAsync" class="refresh-btn" disabled="@isLoading">
+                @if (isLoading)
+                {
+                    <span class="loading-spinner"></span>
+                }
+                else
+                {
+                    <span>🔄</span>
+                }
+                Aggiorna
+            </button>
+        </div>
+    </div>
+
+    @if (isLoading && !hasData)
+    {
+        <div class="loading-state">
+            <div class="loading-spinner-large"></div>
+            <p>Caricamento dati placement...</p>
+        </div>
+    }
+    else if (errorMessage != null)
+    {
+        <div class="error-state">
+            <div class="error-icon">⚠️</div>
+            <h3>Errore nel caricamento dei dati</h3>
+            <p>@errorMessage</p>
+            <button @onclick="RefreshDataAsync" class="retry-btn">Riprova</button>
+        </div>
+    }
+    else
+    {
+        <!-- Platform Overview -->
+        <div class="overview-grid">
+            <div class="overview-card facebook">
+                <div class="overview-icon">📘</div>
+                <div class="overview-content">
+                    <div class="overview-label">Facebook</div>
+                    <div class="overview-value">€@platformSpend["facebook"].ToString("N2")</div>
+                    <div class="overview-metric">ROAS: @platformRoas["facebook"].ToString("N2")x</div>
+                </div>
+            </div>
+            <div class="overview-card instagram">
+                <div class="overview-icon">📷</div>
+                <div class="overview-content">
+                    <div class="overview-label">Instagram</div>
+                    <div class="overview-value">€@platformSpend["instagram"].ToString("N2")</div>
+                    <div class="overview-metric">ROAS: @platformRoas["instagram"].ToString("N2")x</div>
+                </div>
+            </div>
+            <div class="overview-card messenger">
+                <div class="overview-icon">💬</div>
+                <div class="overview-content">
+                    <div class="overview-label">Messenger</div>
+                    <div class="overview-value">€@platformSpend["messenger"].ToString("N2")</div>
+                    <div class="overview-metric">ROAS: @platformRoas["messenger"].ToString("N2")x</div>
+                </div>
+            </div>
+            <div class="overview-card audience-network">
+                <div class="overview-icon">🌐</div>
+                <div class="overview-content">
+                    <div class="overview-label">Audience Network</div>
+                    <div class="overview-value">€@platformSpend["audience_network"].ToString("N2")</div>
+                    <div class="overview-metric">ROAS: @platformRoas["audience_network"].ToString("N2")x</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Charts Section -->
+        <div class="charts-section">
+            <!-- Platform Distribution -->
+            <div class="chart-card">
+                <h3 class="chart-title">📊 Distribuzione Spesa per Piattaforma</h3>
+                @if (platformDistributionChartUrl != null)
+                {
+                    <div class="chart-image-container">
+                        <img src="@platformDistributionChartUrl" alt="Platform Distribution" class="chart-image" />
+                    </div>
+                }
+                else
+                {
+                    <div class="chart-loading">
+                        <div class="loading-spinner-large"></div>
+                        <p>Generazione grafico...</p>
+                    </div>
+                }
+            </div>
+
+            <!-- Platform Performance -->
+            <div class="chart-card">
+                <h3 class="chart-title">💎 Performance per Piattaforma (ROAS)</h3>
+                @if (platformPerformanceChartUrl != null)
+                {
+                    <div class="chart-image-container">
+                        <img src="@platformPerformanceChartUrl" alt="Platform Performance" class="chart-image" />
+                    </div>
+                }
+                else
+                {
+                    <div class="chart-loading">
+                        <div class="loading-spinner-large"></div>
+                        <p>Generazione grafico...</p>
+                    </div>
+                }
+            </div>
+
+            <!-- Position Performance -->
+            <div class="chart-card full-width">
+                <h3 class="chart-title">📍 Performance per Posizione</h3>
+                @if (positionPerformanceChartUrl != null)
+                {
+                    <div class="chart-image-container">
+                        <img src="@positionPerformanceChartUrl" alt="Position Performance" class="chart-image" />
+                    </div>
+                }
+                else
+                {
+                    <div class="chart-loading">
+                        <div class="loading-spinner-large"></div>
+                        <p>Generazione grafico...</p>
+                    </div>
+                }
+            </div>
+
+            <!-- CTR by Platform -->
+            <div class="chart-card">
+                <h3 class="chart-title">📈 CTR per Piattaforma</h3>
+                @if (ctrByPlatformChartUrl != null)
+                {
+                    <div class="chart-image-container">
+                        <img src="@ctrByPlatformChartUrl" alt="CTR by Platform" class="chart-image" />
+                    </div>
+                }
+                else
+                {
+                    <div class="chart-loading">
+                        <div class="loading-spinner-large"></div>
+                        <p>Generazione grafico...</p>
+                    </div>
+                }
+            </div>
+
+            <!-- CPC by Platform -->
+            <div class="chart-card">
+                <h3 class="chart-title">💰 CPC per Piattaforma</h3>
+                @if (cpcByPlatformChartUrl != null)
+                {
+                    <div class="chart-image-container">
+                        <img src="@cpcByPlatformChartUrl" alt="CPC by Platform" class="chart-image" />
+                    </div>
+                }
+                else
+                {
+                    <div class="chart-loading">
+                        <div class="loading-spinner-large"></div>
+                        <p>Generazione grafico...</p>
+                    </div>
+                }
+            </div>
+        </div>
+
+        <!-- Detailed Table -->
+        <div class="table-section">
+            <h2 class="section-title">📋 Dettaglio Placement</h2>
+            <div class="table-container">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>Piattaforma</th>
+                            <th>Posizione</th>
+                            <th>Spesa</th>
+                            <th>Impressioni</th>
+                            <th>Click</th>
+                            <th>CTR</th>
+                            <th>CPC</th>
+                            <th>Acquisti</th>
+                            <th>ROAS</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var placement in placementData.OrderByDescending(p => p.Spend))
+                        {
+                            <tr>
+                                <td>
+                                    <span class="platform-badge platform-@placement.Platform.ToLower().Replace("_", "-")">
+                                        @GetPlatformIcon(placement.Platform) @GetPlatformName(placement.Platform)
+                                    </span>
+                                </td>
+                                <td class="position-cell">@GetPositionName(placement.Position)</td>
+                                <td class="metric-cell">€@placement.Spend.ToString("N2")</td>
+                                <td class="metric-cell">@FormatNumber(placement.Impressions)</td>
+                                <td class="metric-cell">@FormatNumber(placement.Clicks)</td>
+                                <td class="metric-cell">@placement.Ctr.ToString("N2")%</td>
+                                <td class="metric-cell cpc">€@placement.Cpc.ToString("N2")</td>
+                                <td class="metric-cell">@placement.Purchases.ToString("N0")</td>
+                                <td class="metric-cell roas">@placement.Roas.ToString("N2")x</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    }
+</div>
+
+@code {
+    private List<PlacementDataPoint> placementData = new();
+    private Dictionary<string, double> platformSpend = new();
+    private Dictionary<string, double> platformRoas = new();
+    private bool isLoading = true;
+    private bool hasData = false;
+    private string? errorMessage = null;
+    private int selectedPeriod = 30;
+
+    // Chart URLs
+    private string? platformDistributionChartUrl;
+    private string? platformPerformanceChartUrl;
+    private string? positionPerformanceChartUrl;
+    private string? ctrByPlatformChartUrl;
+    private string? cpcByPlatformChartUrl;
+
+    protected override async Task OnInitializedAsync()
+    {
+        InitializePlatformDictionaries();
+        await LoadDataAsync();
+    }
+
+    private void InitializePlatformDictionaries()
+    {
+        var platforms = new[] { "facebook", "instagram", "messenger", "audience_network" };
+        foreach (var platform in platforms)
+        {
+            platformSpend[platform] = 0;
+            platformRoas[platform] = 0;
+        }
+    }
+
+    private async Task LoadDataAsync()
+    {
+        try
+        {
+            isLoading = true;
+            errorMessage = null;
+            StateHasChanged();
+
+            var endDate = DateTime.UtcNow.Date;
+            var startDate = endDate.AddDays(-selectedPeriod);
+
+            placementData = await InsightsService.GetPlacementDataAsync(startDate, endDate);
+
+            if (placementData.Any())
+            {
+                hasData = true;
+                CalculatePlatformMetrics();
+                await GenerateChartsAsync();
+            }
+            else
+            {
+                errorMessage = "Nessun dato placement disponibile per il periodo selezionato";
+            }
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Error loading placement data");
+            errorMessage = ex.Message;
+        }
+        finally
+        {
+            isLoading = false;
+            StateHasChanged();
+        }
+    }
+
+    private async Task RefreshDataAsync()
+    {
+        try
+        {
+            isLoading = true;
+            StateHasChanged();
+
+            var endDate = DateTime.UtcNow.Date;
+            var startDate = endDate.AddDays(-selectedPeriod);
+
+            placementData = await InsightsService.GetPlacementDataAsync(
+                startDate,
+                endDate,
+                null,
+                forceRefresh: true);
+
+            if (placementData.Any())
+            {
+                hasData = true;
+                CalculatePlatformMetrics();
+                await GenerateChartsAsync();
+            }
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Error refreshing placement data");
+            errorMessage = ex.Message;
+        }
+        finally
+        {
+            isLoading = false;
+            StateHasChanged();
+        }
+    }
+
+    private void CalculatePlatformMetrics()
+    {
+        var platformGroups = placementData.GroupBy(p => p.Platform.ToLower());
+
+        foreach (var group in platformGroups)
+        {
+            var platform = group.Key;
+            platformSpend[platform] = group.Sum(p => p.Spend);
+            platformRoas[platform] = group.Any() ? group.Average(p => p.Roas) : 0;
+        }
+    }
+
+    private async Task GenerateChartsAsync()
+    {
+        try
+        {
+            var tasks = new List<Task>
+            {
+                GeneratePlatformDistributionChartAsync(),
+                GeneratePlatformPerformanceChartAsync(),
+                GeneratePositionPerformanceChartAsync(),
+                GenerateCtrByPlatformChartAsync(),
+                GenerateCpcByPlatformChartAsync()
+            };
+
+            await Task.WhenAll(tasks);
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Error generating placement charts");
+        }
+    }
+
+    private async Task GeneratePlatformDistributionChartAsync()
+    {
+        var platforms = platformSpend.Keys.ToList();
+        var platformNames = string.Join(", ", platforms.Select(p => $"'{GetPlatformName(p)}'"));
+        var spendValues = string.Join(", ", platforms.Select(p => platformSpend[p].ToString("F2")));
+
+        var pythonCode = $@"
+import matplotlib.pyplot as plt
+
+platforms = [{platformNames}]
+spend = [{spendValues}]
+
+colors = ['#1877f2', '#e4405f', '#0084ff', '#00d9ff']
+
+fig, ax = plt.subplots(figsize=(10, 8))
+wedges, texts, autotexts = ax.pie(spend, labels=platforms, autopct='%1.1f%%',
+                                    colors=colors, startangle=90,
+                                    textprops={{'color': '#ffffff', 'fontsize': 12, 'fontweight': 'bold'}})
+
+for autotext in autotexts:
+    autotext.set_color('#0b0b0b')
+    autotext.set_fontweight('bold')
+
+ax.set_title('Distribuzione Spesa per Piattaforma', fontsize=14, fontweight='bold', color='#ffffff', pad=20)
+plt.tight_layout()
+plt.show()
+";
+
+        var result = await PythonRunner.RunAsync(pythonCode);
+        platformDistributionChartUrl = result.ImageUrls.FirstOrDefault();
+        StateHasChanged();
+    }
+
+    private async Task GeneratePlatformPerformanceChartAsync()
+    {
+        var platforms = platformRoas.Keys.ToList();
+        var platformNames = string.Join(", ", platforms.Select(p => $"'{GetPlatformName(p)}'"));
+        var roasValues = string.Join(", ", platforms.Select(p => platformRoas[p].ToString("F2")));
+
+        var pythonCode = $@"
+import matplotlib.pyplot as plt
+import numpy as np
+
+platforms = [{platformNames}]
+roas = [{roasValues}]
+
+colors = ['#1877f2', '#e4405f', '#0084ff', '#00d9ff']
+
+fig, ax = plt.subplots(figsize=(10, 6))
+bars = ax.bar(platforms, roas, color=colors, alpha=0.8, edgecolor='#ffffff', linewidth=2)
+
+# Add value labels on bars
+for i, value in enumerate(roas):
+    ax.text(i, value + max(roas) * 0.02, f'{{value:.2f}}x', ha='center', va='bottom',
+            color='#ffffff', fontweight='bold', fontsize=11)
+
+ax.set_ylabel('ROAS', fontsize=12, color='#e0e0e0')
+ax.set_title('ROAS per Piattaforma', fontsize=14, fontweight='bold', color='#ffffff', pad=20)
+ax.grid(True, alpha=0.2, linestyle='--', axis='y')
+plt.xticks(rotation=0)
+plt.tight_layout()
+plt.show()
+";
+
+        var result = await PythonRunner.RunAsync(pythonCode);
+        platformPerformanceChartUrl = result.ImageUrls.FirstOrDefault();
+        StateHasChanged();
+    }
+
+    private async Task GeneratePositionPerformanceChartAsync()
+    {
+        var positionGroups = placementData
+            .GroupBy(p => p.Position)
+            .Select(g => new { Position = g.Key, Spend = g.Sum(p => p.Spend), Roas = g.Average(p => p.Roas) })
+            .OrderByDescending(x => x.Spend)
+            .Take(10)
+            .ToList();
+
+        var positions = string.Join(", ", positionGroups.Select(p => $"'{GetPositionName(p.Position)}'"));
+        var spendValues = string.Join(", ", positionGroups.Select(p => p.Spend.ToString("F2")));
+        var roasValues = string.Join(", ", positionGroups.Select(p => p.Roas.ToString("F2")));
+
+        var pythonCode = $@"
+import matplotlib.pyplot as plt
+import numpy as np
+
+positions = [{positions}]
+spend = [{spendValues}]
+roas = [{roasValues}]
+
+fig, ax1 = plt.subplots(figsize=(12, 6))
+
+x = np.arange(len(positions))
+width = 0.35
+
+bars1 = ax1.bar(x - width/2, spend, width, label='Spesa (€)', color='#9d4edd', alpha=0.8)
+ax1.set_ylabel('Spesa (€)', fontsize=12, color='#9d4edd')
+ax1.tick_params(axis='y', labelcolor='#9d4edd')
+
+ax2 = ax1.twinx()
+bars2 = ax2.bar(x + width/2, roas, width, label='ROAS', color='#00f0ff', alpha=0.8)
+ax2.set_ylabel('ROAS', fontsize=12, color='#00f0ff')
+ax2.tick_params(axis='y', labelcolor='#00f0ff')
+
+plt.xticks(x, positions, rotation=45, ha='right')
+ax1.set_title('Spesa e ROAS per Posizione Placement', fontsize=14, fontweight='bold', color='#ffffff', pad=20)
+ax1.grid(True, alpha=0.2, linestyle='--', axis='y')
+
+fig.legend(loc='upper right', bbox_to_anchor=(0.9, 0.9), framealpha=0.9)
+fig.tight_layout()
+plt.show()
+";
+
+        var result = await PythonRunner.RunAsync(pythonCode);
+        positionPerformanceChartUrl = result.ImageUrls.FirstOrDefault();
+        StateHasChanged();
+    }
+
+    private async Task GenerateCtrByPlatformChartAsync()
+    {
+        var platformGroups = placementData
+            .GroupBy(p => p.Platform)
+            .Select(g => new { Platform = g.Key, Ctr = g.Average(p => p.Ctr) })
+            .ToList();
+
+        var platforms = string.Join(", ", platformGroups.Select(p => $"'{GetPlatformName(p.Platform)}'"));
+        var ctrValues = string.Join(", ", platformGroups.Select(p => p.Ctr.ToString("F2")));
+
+        var pythonCode = $@"
+import matplotlib.pyplot as plt
+
+platforms = [{platforms}]
+ctr = [{ctrValues}]
+
+colors = ['#1877f2', '#e4405f', '#0084ff', '#00d9ff']
+
+fig, ax = plt.subplots(figsize=(10, 6))
+bars = ax.barh(platforms, ctr, color=colors, alpha=0.8, edgecolor='#ffffff', linewidth=2)
+
+# Add value labels
+for i, value in enumerate(ctr):
+    ax.text(value + max(ctr) * 0.01, i, f'{{value:.2f}}%', va='center',
+            color='#ffffff', fontweight='bold', fontsize=11)
+
+ax.set_xlabel('CTR (%)', fontsize=12, color='#e0e0e0')
+ax.set_title('CTR Medio per Piattaforma', fontsize=14, fontweight='bold', color='#ffffff', pad=20)
+ax.grid(True, alpha=0.2, linestyle='--', axis='x')
+plt.tight_layout()
+plt.show()
+";
+
+        var result = await PythonRunner.RunAsync(pythonCode);
+        ctrByPlatformChartUrl = result.ImageUrls.FirstOrDefault();
+        StateHasChanged();
+    }
+
+    private async Task GenerateCpcByPlatformChartAsync()
+    {
+        var platformGroups = placementData
+            .GroupBy(p => p.Platform)
+            .Select(g => new { Platform = g.Key, Cpc = g.Average(p => p.Cpc) })
+            .ToList();
+
+        var platforms = string.Join(", ", platformGroups.Select(p => $"'{GetPlatformName(p.Platform)}'"));
+        var cpcValues = string.Join(", ", platformGroups.Select(p => p.Cpc.ToString("F2")));
+
+        var pythonCode = $@"
+import matplotlib.pyplot as plt
+
+platforms = [{platforms}]
+cpc = [{cpcValues}]
+
+colors = ['#1877f2', '#e4405f', '#0084ff', '#00d9ff']
+
+fig, ax = plt.subplots(figsize=(10, 6))
+bars = ax.bar(platforms, cpc, color=colors, alpha=0.8, edgecolor='#ffffff', linewidth=2)
+
+# Add value labels on bars
+for i, value in enumerate(cpc):
+    ax.text(i, value + max(cpc) * 0.02, f'€{{value:.2f}}', ha='center', va='bottom',
+            color='#ffffff', fontweight='bold', fontsize=11)
+
+ax.set_ylabel('CPC (€)', fontsize=12, color='#e0e0e0')
+ax.set_title('CPC Medio per Piattaforma', fontsize=14, fontweight='bold', color='#ffffff', pad=20)
+ax.grid(True, alpha=0.2, linestyle='--', axis='y')
+plt.xticks(rotation=0)
+plt.tight_layout()
+plt.show()
+";
+
+        var result = await PythonRunner.RunAsync(pythonCode);
+        cpcByPlatformChartUrl = result.ImageUrls.FirstOrDefault();
+        StateHasChanged();
+    }
+
+    private string GetPlatformIcon(string platform) => platform.ToLower() switch
+    {
+        "facebook" => "📘",
+        "instagram" => "📷",
+        "messenger" => "💬",
+        "audience_network" => "🌐",
+        _ => "📱"
+    };
+
+    private string GetPlatformName(string platform) => platform.ToLower() switch
+    {
+        "facebook" => "Facebook",
+        "instagram" => "Instagram",
+        "messenger" => "Messenger",
+        "audience_network" => "Audience Network",
+        _ => platform
+    };
+
+    private string GetPositionName(string position) => position switch
+    {
+        "feed" => "Feed",
+        "story" => "Stories",
+        "right_hand_column" => "Colonna Destra",
+        "instant_article" => "Instant Article",
+        "marketplace" => "Marketplace",
+        "video_feeds" => "Video Feed",
+        "search" => "Ricerca",
+        "rewarded_video" => "Video Rewarded",
+        _ => position
+    };
+
+    private string FormatNumber(double number)
+    {
+        if (number >= 1_000_000)
+            return $"{number / 1_000_000:N1}M";
+        if (number >= 1_000)
+            return $"{number / 1_000:N1}K";
+        return number.ToString("N0");
+    }
+}

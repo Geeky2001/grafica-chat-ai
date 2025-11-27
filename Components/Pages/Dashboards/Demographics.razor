@@ -1,0 +1,588 @@
+@page "/dashboard/demographics"
+@using GraficaChat.Services.Meta
+@using GraficaChat.Services
+@inject MetaInsightsService InsightsService
+@inject PythonRunner PythonRunner
+@inject ILogger<Demographics> Logger
+
+<div class="dashboard-container">
+    <div class="dashboard-header">
+        <h1 class="dashboard-title">👥 Analisi Demografica</h1>
+        <div class="dashboard-controls">
+            <select @bind="selectedPeriod" @bind:after="LoadDataAsync" class="period-selector">
+                <option value="7">Ultimi 7 giorni</option>
+                <option value="30">Ultimi 30 giorni</option>
+                <option value="60">Ultimi 60 giorni</option>
+                <option value="90">Ultimi 90 giorni</option>
+            </select>
+            <button @onclick="RefreshDataAsync" class="refresh-btn" disabled="@isLoading">
+                @if (isLoading)
+                {
+                    <span class="loading-spinner"></span>
+                }
+                else
+                {
+                    <span>🔄</span>
+                }
+                Aggiorna
+            </button>
+        </div>
+    </div>
+
+    @if (isLoading && !hasData)
+    {
+        <div class="loading-state">
+            <div class="loading-spinner-large"></div>
+            <p>Caricamento dati demografici...</p>
+        </div>
+    }
+    else if (errorMessage != null)
+    {
+        <div class="error-state">
+            <div class="error-icon">⚠️</div>
+            <h3>Errore nel caricamento dei dati</h3>
+            <p>@errorMessage</p>
+            <button @onclick="RefreshDataAsync" class="retry-btn">Riprova</button>
+        </div>
+    }
+    else
+    {
+        <!-- Demographics Overview -->
+        <div class="overview-grid">
+            <div class="overview-card">
+                <div class="overview-icon">🎯</div>
+                <div class="overview-content">
+                    <div class="overview-label">Segmenti Totali</div>
+                    <div class="overview-value">@demographicData.Count</div>
+                </div>
+            </div>
+            <div class="overview-card">
+                <div class="overview-icon">💰</div>
+                <div class="overview-content">
+                    <div class="overview-label">Spesa Totale</div>
+                    <div class="overview-value">€@totalSpend.ToString("N2")</div>
+                </div>
+            </div>
+            <div class="overview-card">
+                <div class="overview-icon">🛒</div>
+                <div class="overview-content">
+                    <div class="overview-label">Acquisti Totali</div>
+                    <div class="overview-value">@totalPurchases.ToString("N0")</div>
+                </div>
+            </div>
+            <div class="overview-card">
+                <div class="overview-icon">💎</div>
+                <div class="overview-content">
+                    <div class="overview-label">ROAS Medio</div>
+                    <div class="overview-value">@averageRoas.ToString("N2")x</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Charts Section -->
+        <div class="charts-section">
+            <!-- Age Distribution -->
+            <div class="chart-card full-width">
+                <h3 class="chart-title">📊 Distribuzione per Età</h3>
+                @if (ageDistributionChartUrl != null)
+                {
+                    <div class="chart-image-container">
+                        <img src="@ageDistributionChartUrl" alt="Age Distribution" class="chart-image" />
+                    </div>
+                }
+                else
+                {
+                    <div class="chart-loading">
+                        <div class="loading-spinner-large"></div>
+                        <p>Generazione grafico...</p>
+                    </div>
+                }
+            </div>
+
+            <!-- Gender Distribution -->
+            <div class="chart-card">
+                <h3 class="chart-title">⚧️ Distribuzione per Genere</h3>
+                @if (genderDistributionChartUrl != null)
+                {
+                    <div class="chart-image-container">
+                        <img src="@genderDistributionChartUrl" alt="Gender Distribution" class="chart-image" />
+                    </div>
+                }
+                else
+                {
+                    <div class="chart-loading">
+                        <div class="loading-spinner-large"></div>
+                        <p>Generazione grafico...</p>
+                    </div>
+                }
+            </div>
+
+            <!-- Age vs Gender Heatmap -->
+            <div class="chart-card">
+                <h3 class="chart-title">🔥 Heatmap Età x Genere (ROAS)</h3>
+                @if (heatmapChartUrl != null)
+                {
+                    <div class="chart-image-container">
+                        <img src="@heatmapChartUrl" alt="Age vs Gender Heatmap" class="chart-image" />
+                    </div>
+                }
+                else
+                {
+                    <div class="chart-loading">
+                        <div class="loading-spinner-large"></div>
+                        <p>Generazione grafico...</p>
+                    </div>
+                }
+            </div>
+
+            <!-- CPA by Age Group -->
+            <div class="chart-card">
+                <h3 class="chart-title">💰 CPA per Fascia d'Età</h3>
+                @if (cpaByAgeChartUrl != null)
+                {
+                    <div class="chart-image-container">
+                        <img src="@cpaByAgeChartUrl" alt="CPA by Age" class="chart-image" />
+                    </div>
+                }
+                else
+                {
+                    <div class="chart-loading">
+                        <div class="loading-spinner-large"></div>
+                        <p>Generazione grafico...</p>
+                    </div>
+                }
+            </div>
+
+            <!-- CTR by Demographics -->
+            <div class="chart-card">
+                <h3 class="chart-title">📈 CTR per Demografia</h3>
+                @if (ctrByDemographicsChartUrl != null)
+                {
+                    <div class="chart-image-container">
+                        <img src="@ctrByDemographicsChartUrl" alt="CTR by Demographics" class="chart-image" />
+                    </div>
+                }
+                else
+                {
+                    <div class="chart-loading">
+                        <div class="loading-spinner-large"></div>
+                        <p>Generazione grafico...</p>
+                    </div>
+                }
+            </div>
+        </div>
+
+        <!-- Top Performers Table -->
+        <div class="table-section">
+            <h2 class="section-title">🏆 Top 10 Segmenti per ROAS</h2>
+            <div class="table-container">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>Età</th>
+                            <th>Genere</th>
+                            <th>Spesa</th>
+                            <th>Impressioni</th>
+                            <th>Click</th>
+                            <th>CTR</th>
+                            <th>Acquisti</th>
+                            <th>CPA</th>
+                            <th>ROAS</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var segment in demographicData.OrderByDescending(d => d.Roas).Take(10))
+                        {
+                            <tr>
+                                <td class="age-cell">@segment.Age</td>
+                                <td class="gender-cell">
+                                    <span class="gender-badge gender-@segment.Gender.ToLower()">
+                                        @GetGenderIcon(segment.Gender) @segment.Gender
+                                    </span>
+                                </td>
+                                <td class="metric-cell">€@segment.Spend.ToString("N2")</td>
+                                <td class="metric-cell">@FormatNumber(segment.Impressions)</td>
+                                <td class="metric-cell">@FormatNumber(segment.Clicks)</td>
+                                <td class="metric-cell">@segment.Ctr.ToString("N2")%</td>
+                                <td class="metric-cell">@segment.Purchases.ToString("N0")</td>
+                                <td class="metric-cell cpa">€@segment.Cpa.ToString("N2")</td>
+                                <td class="metric-cell roas">@segment.Roas.ToString("N2")x</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    }
+</div>
+
+@code {
+    private List<DemographicDataPoint> demographicData = new();
+    private bool isLoading = true;
+    private bool hasData = false;
+    private string? errorMessage = null;
+    private int selectedPeriod = 30;
+
+    // Chart URLs
+    private string? ageDistributionChartUrl;
+    private string? genderDistributionChartUrl;
+    private string? heatmapChartUrl;
+    private string? cpaByAgeChartUrl;
+    private string? ctrByDemographicsChartUrl;
+
+    // Summary metrics
+    private double totalSpend;
+    private double totalPurchases;
+    private double averageRoas;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadDataAsync();
+    }
+
+    private async Task LoadDataAsync()
+    {
+        try
+        {
+            isLoading = true;
+            errorMessage = null;
+            StateHasChanged();
+
+            var endDate = DateTime.UtcNow.Date;
+            var startDate = endDate.AddDays(-selectedPeriod);
+
+            demographicData = await InsightsService.GetDemographicDataAsync(startDate, endDate);
+
+            if (demographicData.Any())
+            {
+                hasData = true;
+                CalculateSummaryMetrics();
+                await GenerateChartsAsync();
+            }
+            else
+            {
+                errorMessage = "Nessun dato demografico disponibile per il periodo selezionato";
+            }
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Error loading demographic data");
+            errorMessage = ex.Message;
+        }
+        finally
+        {
+            isLoading = false;
+            StateHasChanged();
+        }
+    }
+
+    private async Task RefreshDataAsync()
+    {
+        try
+        {
+            isLoading = true;
+            StateHasChanged();
+
+            var endDate = DateTime.UtcNow.Date;
+            var startDate = endDate.AddDays(-selectedPeriod);
+
+            demographicData = await InsightsService.GetDemographicDataAsync(
+                startDate,
+                endDate,
+                null,
+                forceRefresh: true);
+
+            if (demographicData.Any())
+            {
+                hasData = true;
+                CalculateSummaryMetrics();
+                await GenerateChartsAsync();
+            }
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Error refreshing demographic data");
+            errorMessage = ex.Message;
+        }
+        finally
+        {
+            isLoading = false;
+            StateHasChanged();
+        }
+    }
+
+    private void CalculateSummaryMetrics()
+    {
+        totalSpend = demographicData.Sum(d => d.Spend);
+        totalPurchases = demographicData.Sum(d => d.Purchases);
+        averageRoas = demographicData.Any() ? demographicData.Average(d => d.Roas) : 0;
+    }
+
+    private async Task GenerateChartsAsync()
+    {
+        try
+        {
+            var tasks = new List<Task>
+            {
+                GenerateAgeDistributionChartAsync(),
+                GenerateGenderDistributionChartAsync(),
+                GenerateHeatmapChartAsync(),
+                GenerateCpaByAgeChartAsync(),
+                GenerateCtrByDemographicsChartAsync()
+            };
+
+            await Task.WhenAll(tasks);
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Error generating demographic charts");
+        }
+    }
+
+    private async Task GenerateAgeDistributionChartAsync()
+    {
+        var ageGroups = demographicData
+            .GroupBy(d => d.Age)
+            .Select(g => new { Age = g.Key, Spend = g.Sum(d => d.Spend), Purchases = g.Sum(d => d.Purchases) })
+            .OrderBy(x => x.Age)
+            .ToList();
+
+        var ages = string.Join(", ", ageGroups.Select(a => $"'{a.Age}'"));
+        var spendValues = string.Join(", ", ageGroups.Select(a => a.Spend.ToString("F2")));
+        var purchaseValues = string.Join(", ", ageGroups.Select(a => a.Purchases.ToString("F0")));
+
+        var pythonCode = $@"
+import matplotlib.pyplot as plt
+import numpy as np
+
+ages = [{ages}]
+spend = [{spendValues}]
+purchases = [{purchaseValues}]
+
+fig, ax1 = plt.subplots(figsize=(12, 6))
+
+x = np.arange(len(ages))
+width = 0.35
+
+bars1 = ax1.bar(x - width/2, spend, width, label='Spesa (€)', color='#9d4edd', alpha=0.8)
+ax1.set_xlabel('Fascia d\'Età', fontsize=12, color='#e0e0e0')
+ax1.set_ylabel('Spesa (€)', fontsize=12, color='#9d4edd')
+ax1.tick_params(axis='y', labelcolor='#9d4edd')
+
+ax2 = ax1.twinx()
+bars2 = ax2.bar(x + width/2, purchases, width, label='Acquisti', color='#00f0ff', alpha=0.8)
+ax2.set_ylabel('Acquisti', fontsize=12, color='#00f0ff')
+ax2.tick_params(axis='y', labelcolor='#00f0ff')
+
+plt.xticks(x, ages, rotation=45, ha='right')
+ax1.set_title('Distribuzione Spesa e Acquisti per Età', fontsize=14, fontweight='bold', color='#ffffff', pad=20)
+ax1.grid(True, alpha=0.2, linestyle='--', axis='y')
+
+fig.legend(loc='upper right', bbox_to_anchor=(0.9, 0.9), framealpha=0.9)
+fig.tight_layout()
+plt.show()
+";
+
+        var result = await PythonRunner.RunAsync(pythonCode);
+        ageDistributionChartUrl = result.ImageUrls.FirstOrDefault();
+        StateHasChanged();
+    }
+
+    private async Task GenerateGenderDistributionChartAsync()
+    {
+        var genderGroups = demographicData
+            .GroupBy(d => d.Gender)
+            .Select(g => new { Gender = g.Key, Spend = g.Sum(d => d.Spend) })
+            .ToList();
+
+        var genders = string.Join(", ", genderGroups.Select(g => $"'{g.Gender}'"));
+        var spendValues = string.Join(", ", genderGroups.Select(g => g.Spend.ToString("F2")));
+
+        var pythonCode = $@"
+import matplotlib.pyplot as plt
+
+genders = [{genders}]
+spend = [{spendValues}]
+
+colors = ['#9d4edd', '#00f0ff', '#8b5cf6']
+
+fig, ax = plt.subplots(figsize=(8, 8))
+wedges, texts, autotexts = ax.pie(spend, labels=genders, autopct='%1.1f%%',
+                                    colors=colors, startangle=90,
+                                    textprops={{'color': '#ffffff', 'fontsize': 12, 'fontweight': 'bold'}})
+
+for autotext in autotexts:
+    autotext.set_color('#0b0b0b')
+    autotext.set_fontweight('bold')
+
+ax.set_title('Distribuzione Spesa per Genere', fontsize=14, fontweight='bold', color='#ffffff', pad=20)
+plt.tight_layout()
+plt.show()
+";
+
+        var result = await PythonRunner.RunAsync(pythonCode);
+        genderDistributionChartUrl = result.ImageUrls.FirstOrDefault();
+        StateHasChanged();
+    }
+
+    private async Task GenerateHeatmapChartAsync()
+    {
+        // Create heatmap data
+        var ages = demographicData.Select(d => d.Age).Distinct().OrderBy(a => a).ToList();
+        var genders = demographicData.Select(d => d.Gender).Distinct().OrderBy(g => g).ToList();
+
+        var heatmapData = new List<string>();
+        foreach (var age in ages)
+        {
+            var row = new List<string>();
+            foreach (var gender in genders)
+            {
+                var roas = demographicData
+                    .Where(d => d.Age == age && d.Gender == gender)
+                    .Select(d => d.Roas)
+                    .FirstOrDefault();
+                row.Add(roas.ToString("F2"));
+            }
+            heatmapData.Add($"[{string.Join(", ", row)}]");
+        }
+
+        var agesStr = string.Join(", ", ages.Select(a => $"'{a}'"));
+        var gendersStr = string.Join(", ", genders.Select(g => $"'{g}'"));
+        var dataStr = string.Join(", ", heatmapData);
+
+        var pythonCode = $@"
+import matplotlib.pyplot as plt
+import numpy as np
+
+ages = [{agesStr}]
+genders = [{gendersStr}]
+data = np.array([{dataStr}])
+
+fig, ax = plt.subplots(figsize=(10, 8))
+im = ax.imshow(data, cmap='plasma', aspect='auto')
+
+ax.set_xticks(np.arange(len(genders)))
+ax.set_yticks(np.arange(len(ages)))
+ax.set_xticklabels(genders)
+ax.set_yticklabels(ages)
+
+plt.setp(ax.get_xticklabels(), rotation=45, ha='right', rotation_mode='anchor')
+
+for i in range(len(ages)):
+    for j in range(len(genders)):
+        text = ax.text(j, i, f'{{data[i, j]:.2f}}', ha='center', va='center',
+                      color='#ffffff', fontweight='bold', fontsize=10)
+
+ax.set_title('ROAS per Età e Genere', fontsize=14, fontweight='bold', color='#ffffff', pad=20)
+ax.set_xlabel('Genere', fontsize=12, color='#e0e0e0')
+ax.set_ylabel('Età', fontsize=12, color='#e0e0e0')
+
+cbar = plt.colorbar(im, ax=ax)
+cbar.set_label('ROAS', color='#e0e0e0')
+
+fig.tight_layout()
+plt.show()
+";
+
+        var result = await PythonRunner.RunAsync(pythonCode);
+        heatmapChartUrl = result.ImageUrls.FirstOrDefault();
+        StateHasChanged();
+    }
+
+    private async Task GenerateCpaByAgeChartAsync()
+    {
+        var ageGroups = demographicData
+            .GroupBy(d => d.Age)
+            .Select(g => new { Age = g.Key, Cpa = g.Average(d => d.Cpa) })
+            .OrderBy(x => x.Age)
+            .ToList();
+
+        var ages = string.Join(", ", ageGroups.Select(a => $"'{a.Age}'"));
+        var cpaValues = string.Join(", ", ageGroups.Select(a => a.Cpa.ToString("F2")));
+
+        var pythonCode = $@"
+import matplotlib.pyplot as plt
+import numpy as np
+
+ages = [{ages}]
+cpa = [{cpaValues}]
+
+fig, ax = plt.subplots(figsize=(10, 6))
+bars = ax.bar(ages, cpa, color='#fbbf24', alpha=0.8, edgecolor='#ffffff', linewidth=1.5)
+
+# Add value labels on bars
+for i, (age, value) in enumerate(zip(ages, cpa)):
+    ax.text(i, value + max(cpa) * 0.02, f'€{{value:.2f}}', ha='center', va='bottom',
+            color='#ffffff', fontweight='bold', fontsize=10)
+
+ax.set_xlabel('Fascia d\'Età', fontsize=12, color='#e0e0e0')
+ax.set_ylabel('CPA (€)', fontsize=12, color='#e0e0e0')
+ax.set_title('Costo Per Acquisizione per Fascia d\'Età', fontsize=14, fontweight='bold', color='#ffffff', pad=20)
+ax.grid(True, alpha=0.2, linestyle='--', axis='y')
+plt.xticks(rotation=45, ha='right')
+plt.tight_layout()
+plt.show()
+";
+
+        var result = await PythonRunner.RunAsync(pythonCode);
+        cpaByAgeChartUrl = result.ImageUrls.FirstOrDefault();
+        StateHasChanged();
+    }
+
+    private async Task GenerateCtrByDemographicsChartAsync()
+    {
+        var topSegments = demographicData
+            .OrderByDescending(d => d.Ctr)
+            .Take(10)
+            .ToList();
+
+        var labels = string.Join(", ", topSegments.Select(s => $"'{s.Age} {s.Gender}'"));
+        var ctrValues = string.Join(", ", topSegments.Select(s => s.Ctr.ToString("F2")));
+
+        var pythonCode = $@"
+import matplotlib.pyplot as plt
+import numpy as np
+
+labels = [{labels}]
+ctr = [{ctrValues}]
+
+fig, ax = plt.subplots(figsize=(10, 6))
+bars = ax.barh(labels, ctr, color='#00f0ff', alpha=0.8, edgecolor='#ffffff', linewidth=1.5)
+
+# Add value labels
+for i, value in enumerate(ctr):
+    ax.text(value + max(ctr) * 0.01, i, f'{{value:.2f}}%', va='center',
+            color='#ffffff', fontweight='bold', fontsize=10)
+
+ax.set_xlabel('CTR (%)', fontsize=12, color='#e0e0e0')
+ax.set_ylabel('Segmento (Età Genere)', fontsize=12, color='#e0e0e0')
+ax.set_title('Top 10 Segmenti per CTR', fontsize=14, fontweight='bold', color='#ffffff', pad=20)
+ax.grid(True, alpha=0.2, linestyle='--', axis='x')
+plt.tight_layout()
+plt.show()
+";
+
+        var result = await PythonRunner.RunAsync(pythonCode);
+        ctrByDemographicsChartUrl = result.ImageUrls.FirstOrDefault();
+        StateHasChanged();
+    }
+
+    private string GetGenderIcon(string gender)
+    {
+        return gender.ToLower() switch
+        {
+            "male" => "♂️",
+            "female" => "♀️",
+            _ => "⚧️"
+        };
+    }
+
+    private string FormatNumber(double number)
+    {
+        if (number >= 1_000_000)
+            return $"{number / 1_000_000:N1}M";
+        if (number >= 1_000)
+            return $"{number / 1_000:N1}K";
+        return number.ToString("N0");
+    }
+}
